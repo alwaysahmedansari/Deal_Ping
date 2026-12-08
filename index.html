@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="LeadRadar — discover people actively looking for the services you offer." />
+  <title>LeadRadar — Find your next customer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --orange: #ff6b00;
+      --orange-dark: #e65f00;
+      --orange-soft: #fff2e9;
+      --ink: #182230;
+      --muted: #667085;
+      --muted-2: #98a2b3;
+      --line: #e6eaf0;
+      --surface: #ffffff;
+      --surface-soft: #f7f8fa;
+      --surface-silver: #f4f5f7;
+      --green: #159b62;
+      --green-soft: #eaf8f1;
+      --red: #c43232;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 8px rgba(16, 24, 40, .03);
+      --shadow-modal: 0 24px 70px rgba(15, 23, 42, .22);
+      --sidebar: 248px;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: #fff;
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid rgba(255, 107, 0, .28);
+      outline-offset: 2px;
+    }
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar);
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 20;
+      background: #fff;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      padding: 26px 16px 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px; margin-bottom: 38px; }
+    .brand-mark {
+      width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px;
+      color: white; background: var(--orange); box-shadow: 0 4px 10px rgba(255,107,0,.18);
+    }
+    .brand-name { font-family: Manrope, sans-serif; font-weight: 800; font-size: 19px; letter-spacing: -.75px; }
+    .brand-name span { color: var(--orange); }
+    .nav-label { padding: 0 12px; margin: 0 0 11px; color: #a0a8b5; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item {
+      border: 0; width: 100%; background: transparent; color: #667085; display: flex; align-items: center;
+      gap: 12px; text-align: left; padding: 11px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      transition: background .18s ease, color .18s ease;
+    }
+    .nav-item:hover { background: #f7f8fa; color: var(--ink); }
+    .nav-item.active { background: var(--orange-soft); color: var(--orange-dark); }
+    .nav-icon { width: 18px; height: 18px; display: inline-grid; place-items: center; flex: 0 0 auto; }
+    .nav-count { margin-left: auto; min-width: 21px; text-align: center; padding: 2px 6px; background: #fff; border: 1px solid #f1d5c5; color: var(--orange-dark); border-radius: 20px; font-size: 10px; }
+    .sidebar-bottom { margin-top: auto; }
+    .sidebar-help { padding: 15px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfd; margin: 0 2px 16px; }
+    .help-title { font-size: 12px; font-weight: 700; margin: 0 0 5px; }
+    .help-copy { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 11px; }
+    .text-link { border: 0; padding: 0; color: var(--orange-dark); background: transparent; font-size: 11px; font-weight: 700; }
+    .user-mini { border-top: 1px solid var(--line); padding: 16px 8px 0; display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #ffe8d8; color: #9e470d; font-size: 11px; font-weight: 800; }
+    .user-name { font-size: 12px; font-weight: 700; }
+    .user-email { color: var(--muted-2); font-size: 10px; margin-top: 3px; }
+    .user-more { margin-left: auto; color: #98a2b3; }
+
+    .main-shell { min-height: 100vh; margin-left: var(--sidebar); }
+    .topbar {
+      height: 74px; position: sticky; top: 0; z-index: 15; background: rgba(255,255,255,.94);
+      backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); display: flex; align-items: center;
+      justify-content: space-between; padding: 0 42px;
+    }
+    .crumbs { color: #98a2b3; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+    .crumbs strong { color: #344054; font-weight: 700; }
+    .top-actions { display: flex; align-items: center; gap: 14px; }
+    .trial-pill { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: #fff; border-radius: 30px; padding: 7px 11px; color: #667085; font-size: 11px; font-weight: 600; }
+    .trial-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; box-shadow: 0 0 0 3px #e9f8f1; }
+    .primary-btn, .secondary-btn, .quiet-btn {
+      border: 1px solid transparent; border-radius: 9px; padding: 10px 15px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all .18s ease;
+    }
+    .primary-btn { color: white; background: var(--orange); box-shadow: 0 2px 4px rgba(255,107,0,.12); }
+    .primary-btn:hover { background: var(--orange-dark); transform: translateY(-1px); box-shadow: 0 5px 12px rgba(255,107,0,.18); }
+    .secondary-btn { background: #fff; color: #344054; border-color: var(--line); }
+    .secondary-btn:hover { border-color: #cbd2dc; background: #fbfcfd; }
+    .quiet-btn { background: transparent; color: #667085; padding: 8px 10px; }
+    .quiet-btn:hover { background: var(--surface-silver); color: var(--ink); }
+    .page-wrap { max-width: 1500px; padding: 40px 42px 60px; margin: 0 auto; }
+    .page-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; margin-bottom: 27px; }
+    .eyebrow { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--orange-dark); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; font-weight: 800; }
+    .eyebrow-mark { width: 6px; height: 6px; background: var(--orange); border-radius: 50%; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-family: Manrope, sans-serif; letter-spacing: -1.25px; font-size: clamp(28px, 3vw, 36px); line-height: 1.17; font-weight: 800; margin: 0 0 9px; }
+    .intro-copy { max-width: 610px; color: var(--muted); font-size: 13px; line-height: 1.65; margin: 0; }
+    .intro-date { color: #98a2b3; font-size: 11px; white-space: nowrap; padding-bottom: 4px; }
+    .search-panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 19px; box-shadow: var(--shadow-sm); margin-bottom: 26px; }
+    .search-label { display: flex; align-items: center; justify-content: space-between; color: #344054; font-size: 11px; font-weight: 700; margin: 0 0 10px 2px; }
+    .search-label span:last-child { color: #98a2b3; font-weight: 500; font-size: 10px; }
+    .search-row { display: flex; align-items: center; gap: 10px; }
+    .search-input-wrap { min-width: 0; flex: 1; height: 53px; display: flex; align-items: center; gap: 12px; padding: 0 15px; border: 1px solid #dfe4eb; border-radius: 10px; background: #fff; transition: border .18s, box-shadow .18s; }
+    .search-input-wrap:focus-within { border-color: #ff9b5b; box-shadow: 0 0 0 4px rgba(255,107,0,.08); }
+    .search-input-wrap svg { color: #98a2b3; flex: 0 0 auto; }
+    .search-input { width: 100%; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; min-width: 0; }
+    .search-input::placeholder { color: #aab2bf; }
+    .search-submit { height: 53px; min-width: 157px; }
+    .search-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; }
+    .sample-group { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .sample-label { color: #98a2b3; font-size: 10px; margin-right: 2px; }
+    .sample-chip { border: 1px solid #e8ebef; border-radius: 20px; padding: 6px 10px; color: #667085; background: #fff; font-size: 10px; font-weight: 600; transition: .16s ease; }
+    .sample-chip:hover { border-color: #ffc6a2; background: var(--orange-soft); color: var(--orange-dark); }
+    .search-note { display: flex; gap: 6px; align-items: center; color: #98a2b3; font-size: 10px; white-space: nowrap; }
+    .search-note svg { color: var(--green); }
+
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) 284px; gap: 25px; align-items: start; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+    .section-title { display: flex; align-items: baseline; gap: 9px; }
+    .section-title h2 { font-family: Manrope, sans-serif; margin: 0; font-size: 17px; letter-spacing: -.4px; font-weight: 800; }
+    .result-count { color: #98a2b3; font-size: 10px; }
+    .result-tools { display: flex; align-items: center; gap: 8px; }
+    .filter-button { border: 1px solid var(--line); background: white; border-radius: 8px; padding: 8px 10px; display: inline-flex; align-items: center; gap: 7px; color: #475467; font-size: 11px; font-weight: 700; }
+    .filter-button:hover { background: #fbfcfd; border-color: #cbd2dc; }
+    .sort-select { border: 0; color: #667085; background: transparent; font-size: 10px; outline: 0; }
+    .tabs { display: flex; gap: 4px; padding: 4px; background: #f3f4f6; border-radius: 10px; width: fit-content; margin-bottom: 15px; }
+    .tab-btn { border: 0; border-radius: 7px; background: transparent; color: #7b8492; font-size: 11px; font-weight: 700; padding: 8px 13px; transition: .16s ease; }
+    .tab-btn.active { color: #fff; background: var(--orange); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+    .tab-btn:not(.active):hover { color: #344054; background: rgba(255,255,255,.7); }
+    .tab-hint { margin: -5px 0 14px 2px; font-size: 10px; color: #98a2b3; }
+    .lead-list { display: grid; gap: 13px; }
+    .lead-card { border: 1px solid var(--line); border-radius: 13px; background: white; padding: 17px 18px 15px; box-shadow: 0 1px 2px rgba(16,24,40,.025); transition: border-color .18s, box-shadow .18s, transform .18s; }
+    .lead-card:hover { border-color: #d8dde5; box-shadow: 0 5px 18px rgba(16,24,40,.045); transform: translateY(-1px); }
+    .lead-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+    .meta-left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .time-badge { display: inline-flex; align-items: center; gap: 6px; color: #168052; background: #effaf4; border: 1px solid #d8f1e3; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
+    .time-badge.recent { color: #9a5b13; background: #fff8eb; border-color: #f6e7c8; }
+    .time-dot { width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
+    .source-tag { color: #667085; background: #f7f8fa; border: 1px solid #eef0f3; border-radius: 20px; font-size: 9px; font-weight: 600; padding: 5px 8px; }
+    .lead-id { color: #b1b8c3; font-size: 9px; font-weight: 600; }
+    .lead-title-row { display: flex; align-items: flex-start; gap: 10px; }
+    .source-avatar { display: grid; place-items: center; width: 33px; height: 33px; flex: 0 0 auto; border-radius: 9px; color: #6b7280; background: #f4f5f7; }
+    .lead-title { color: #253142; font-size: 13px; font-weight: 700; line-height: 1.45; margin: 0 0 5px; }
+    .lead-snippet { color: #697586; font-size: 11px; line-height: 1.65; margin: 0; }
+    .lead-footer-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 11px 0 12px 43px; }
+    .lead-foot-item { display: inline-flex; align-items: center; gap: 5px; color: #98a2b3; font-size: 9px; }
+    .lead-foot-item svg { color: #a8b0bc; }
+    .relevance { display: inline-flex; align-items: center; gap: 5px; color: #168052; font-size: 9px; font-weight: 700; }
+    .why-match { margin: 0 0 12px 43px; padding-left: 10px; border-left: 2px solid #ffc69e; color: #7d6b5c; font-size: 10px; line-height: 1.5; }
+    .pitch-box { background: #f8fafc; border: 1px solid #edf0f4; border-radius: 9px; padding: 11px 12px; margin: 0 0 12px 43px; }
+    .pitch-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .pitch-label { display: inline-flex; align-items: center; gap: 6px; color: #667085; font-size: 9px; font-weight: 800; letter-spacing: .45px; text-transform: uppercase; }
+    .pitch-label svg { color: var(--orange); }
+    .pitch-toggle { border: 0; padding: 0; background: transparent; color: var(--orange-dark); font-size: 9px; font-weight: 700; }
+    .pitch-text { color: #596579; font-size: 10px; line-height: 1.65; margin: 0; }
+    .lead-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 43px; }
+    .lead-actions-left { display: flex; align-items: center; gap: 7px; }
+    .small-btn { min-height: 32px; border-radius: 7px; border: 1px solid var(--line); background: #fff; color: #667085; font-size: 10px; font-weight: 700; padding: 7px 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: .16s ease; }
+    .small-btn:hover { border-color: #cbd2dc; color: #344054; background: #fbfcfd; }
+    .small-btn.saved { color: var(--orange-dark); background: var(--orange-soft); border-color: #ffd8c2; }
+    .small-btn.contact { background: var(--orange); color: #fff; border-color: var(--orange); min-width: 113px; }
+    .small-btn.contact:hover { background: var(--orange-dark); border-color: var(--orange-dark); color: white; }
+    .view-original { border: 0; background: transparent; color: #9a6b4c; padding: 0; margin-left: 43px; margin-top: 9px; font-size: 9px; font-weight: 700; }
+    .view-original:hover { color: var(--orange-dark); text-decoration: underline; }
+    .results-footer { display: flex; align-items: center; justify-content: space-between; color: #98a2b3; font-size: 10px; padding: 14px 2px 0; }
+
+    .right-rail { display: grid; gap: 14px; }
+    .rail-card { border: 1px solid var(--line); border-radius: 13px; padding: 16px; background: #fff; }
+    .rail-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+    .rail-heading h3 { margin: 0; font-family: Manrope, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: -.2px; }
+    .rail-heading span { color: #98a2b3; font-size: 9px; }
+    .usage-number { display: flex; align-items: baseline; gap: 4px; margin: 0 0 9px; }
+    .usage-number strong { font-family: Manrope, sans-serif; font-size: 26px; letter-spacing: -1px; }
+    .usage-number span { color: #98a2b3; font-size: 10px; }
+    .progress-track { height: 6px; background: #f1f2f4; border-radius: 20px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill { height: 100%; width: 20%; border-radius: 20px; background: var(--orange); }
+    .usage-foot { display: flex; justify-content: space-between; color: #98a2b3; font-size: 9px; }
+    .rail-cta { width: 100%; margin-top: 14px; min-height: 36px; }
+    .mini-stat-list { display: grid; gap: 12px; }
+    .mini-stat { display: flex; align-items: center; gap: 10px; }
+    .stat-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: #f6f7f9; color: #667085; }
+    .stat-copy { flex: 1; }
+    .stat-copy strong { display: block; font-size: 12px; font-weight: 800; }
+    .stat-copy span { display: block; color: #98a2b3; font-size: 9px; margin-top: 2px; }
+    .stat-trend { color: #168052; font-size: 9px; font-weight: 700; }
+    .source-line { display: flex; align-items: center; justify-content: space-between; color: #667085; font-size: 10px; padding: 7px 0; border-bottom: 1px solid #f1f2f4; }
+    .source-line:last-child { border: 0; padding-bottom: 0; }
+    .source-line strong { color: #344054; font-size: 10px; }
+    .privacy-note { display: flex; align-items: flex-start; gap: 8px; color: #8993a2; font-size: 9px; line-height: 1.55; padding: 2px 3px; }
+    .privacy-note svg { flex: 0 0 auto; color: #159b62; margin-top: 1px; }
+
+    .filter-wrap { position: relative; }
+    .filter-panel { display: none; position: absolute; z-index: 8; top: calc(100% + 9px); right: 0; width: 258px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 14px 35px rgba(16,24,40,.13); }
+    .filter-panel.open { display: block; animation: pop .16s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .filter-panel h3 { font-size: 12px; margin: 0 0 12px; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; }
+    .field label { color: #667085; font-size: 10px; font-weight: 700; }
+    .field select, .field input, .field textarea { width: 100%; border: 1px solid var(--line); border-radius: 7px; padding: 9px 10px; outline: 0; background: white; color: #344054; font-size: 11px; }
+    .filter-actions { display: flex; gap: 8px; margin-top: 5px; }
+    .filter-actions button { flex: 1; }
+
+    .page-section { display: none; }
+    .page-section.active { display: block; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .simple-panel { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 19px; }
+    .page-headline { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .page-headline h1 { font-size: 30px; }
+    .page-headline p { margin: 0; color: var(--muted); font-size: 12px; }
+    .saved-empty { display: none; text-align: center; padding: 46px 18px; }
+    .empty-icon { width: 48px; height: 48px; margin: 0 auto 13px; display: grid; place-items: center; border-radius: 14px; background: var(--orange-soft); color: var(--orange); }
+    .saved-empty h3 { margin: 0 0 6px; font-size: 14px; }
+    .saved-empty p { color: var(--muted); font-size: 11px; margin: 0 0 14px; }
+    .saved-row { display: grid; grid-template-columns: minmax(0,1fr) 125px 95px; align-items: center; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #f0f2f4; }
+    .saved-row:last-child { border-bottom: 0; }
+    .saved-main strong { display: block; color: #344054; font-size: 11px; margin-bottom: 4px; }
+    .saved-main span { color: #98a2b3; font-size: 9px; }
+    .status-select { border: 1px solid var(--line); background: white; border-radius: 7px; padding: 7px; color: #667085; font-size: 9px; }
+    .saved-source { color: #98a2b3; font-size: 9px; text-align: right; }
+    .activity-list { display: grid; }
+    .activity-item { display: flex; align-items: flex-start; gap: 13px; padding: 15px 2px; border-bottom: 1px solid #f0f2f4; }
+    .activity-item:last-child { border: 0; }
+    .activity-symbol { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; background: #f7f8fa; color: #667085; }
+    .activity-body { flex: 1; }
+    .activity-body strong { display: block; font-size: 11px; margin: 1px 0 4px; }
+    .activity-body p { color: #98a2b3; font-size: 10px; margin: 0; }
+    .activity-time { color: #aab2bd; font-size: 9px; white-space: nowrap; }
+    .settings-grid { display: grid; grid-template-columns: 210px minmax(0,1fr); gap: 22px; }
+    .settings-menu { display: grid; align-content: start; gap: 4px; }
+    .settings-menu button { text-align: left; border: 0; background: transparent; border-radius: 7px; padding: 10px; color: #667085; font-size: 10px; font-weight: 700; }
+    .settings-menu button.active, .settings-menu button:hover { color: var(--orange-dark); background: var(--orange-soft); }
+    .settings-content h2 { font-family: Manrope, sans-serif; font-size: 15px; margin: 0 0 5px; }
+    .settings-content > p { color: #98a2b3; font-size: 10px; margin: 0 0 19px; }
+    .settings-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .settings-form-grid .field { margin: 0; }
+    .settings-form-grid .full { grid-column: 1/-1; }
+    .settings-form-grid textarea { min-height: 86px; resize: vertical; }
+    .settings-save { display: flex; justify-content: flex-end; margin-top: 18px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 0; border-bottom: 1px solid #f0f2f4; }
+    .toggle-row:last-child { border: 0; }
+    .toggle-copy strong { display: block; font-size: 11px; }
+    .toggle-copy span { display: block; color: #98a2b3; font-size: 9px; margin-top: 4px; }
+    .switch { width: 35px; height: 20px; border: 0; border-radius: 20px; padding: 2px; background: #d6dbe2; transition: .18s; }
+    .switch::after { content: ''; display: block; width: 16px; height: 16px; background: white; border-radius: 50%; transition: .18s; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+    .switch.on { background: var(--orange); }
+    .switch.on::after { transform: translateX(15px); }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(16,24,40,.42); display: none; align-items: center; justify-content: center; padding: 22px; backdrop-filter: blur(3px); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(820px, 100%); max-height: min(88vh, 830px); overflow: auto; background: #fff; border-radius: 18px; box-shadow: var(--shadow-modal); animation: modalIn .2s ease; }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+    .modal-top { position: sticky; top: 0; z-index: 2; background: rgba(255,255,255,.96); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding: 22px 25px 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .modal-top h2 { font-family: Manrope, sans-serif; font-size: 21px; letter-spacing: -.6px; margin: 0 0 6px; }
+    .modal-top p { color: #7b8492; font-size: 11px; margin: 0; }
+    .close-btn { border: 1px solid var(--line); background: white; width: 32px; height: 32px; border-radius: 8px; color: #667085; display: grid; place-items: center; flex: 0 0 auto; }
+    .close-btn:hover { background: #f7f8fa; }
+    .trial-banner { margin: 19px 24px 0; padding: 12px 14px; border-radius: 10px; background: #fff4ec; border: 1px solid #ffe0cd; display: flex; align-items: center; gap: 10px; color: #a34d13; }
+    .trial-banner strong { display: block; font-size: 11px; margin-bottom: 3px; }
+    .trial-banner span { display: block; color: #a76b43; font-size: 9px; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 20px 24px 22px; }
+    .price-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 15px; display: flex; flex-direction: column; position: relative; background: white; }
+    .price-card.featured { border: 1.5px solid var(--orange); box-shadow: 0 5px 18px rgba(255,107,0,.08); }
+    .popular-label { position: absolute; right: 12px; top: -10px; background: var(--orange); color: white; border-radius: 20px; padding: 4px 8px; font-size: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+    .plan-name { font-size: 12px; font-weight: 800; margin-bottom: 10px; }
+    .plan-price { font-family: Manrope, sans-serif; font-size: 27px; letter-spacing: -1.2px; font-weight: 800; }
+    .plan-price small { color: #98a2b3; font-family: 'DM Sans',sans-serif; font-size: 9px; font-weight: 500; letter-spacing: 0; }
+    .plan-local { color: #98a2b3; font-size: 9px; margin: 3px 0 13px; }
+    .plan-divider { height: 1px; background: #f0f2f4; margin-bottom: 12px; }
+    .plan-features { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0 0 18px; flex: 1; }
+    .plan-features li { display: flex; align-items: flex-start; gap: 7px; color: #667085; font-size: 9px; line-height: 1.4; }
+    .plan-features svg { color: #159b62; flex: 0 0 auto; }
+    .plan-select { width: 100%; min-height: 35px; font-size: 10px; }
+    .modal-foot { border-top: 1px solid #f0f2f4; padding: 13px 24px 18px; text-align: center; color: #98a2b3; font-size: 9px; }
+    .demo-modal-content { padding: 23px 25px 25px; }
+    .demo-modal-content p { color: #667085; font-size: 12px; line-height: 1.7; }
+    .demo-source { padding: 12px; background: #f8fafc; border: 1px solid #edf0f4; border-radius: 9px; color: #667085; font-size: 10px; line-height: 1.6; }
+    .mobile-bottom { display: none; }
+    .mobile-menu-btn { display: none; }
+    #toast { position: fixed; z-index: 100; bottom: 26px; left: 50%; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #182230; color: #fff; border-radius: 9px; padding: 11px 15px; font-size: 11px; font-weight: 700; box-shadow: 0 8px 25px rgba(16,24,40,.2); transition: .22s ease; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .loading-state { display: none; align-items: center; gap: 10px; border: 1px solid #f4d9c8; background: #fffaf7; border-radius: 10px; padding: 13px; margin-bottom: 12px; color: #9a572c; font-size: 10px; }
+    .loading-state.active { display: flex; }
+    .spinner { width: 15px; height: 15px; border: 2px solid #ffdbca; border-top-color: var(--orange); border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-steps { color: #b27b59; font-size: 9px; margin-left: auto; }
+    .mobile-overlay { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 1180px) {
+      .page-wrap { padding-left: 28px; padding-right: 28px; }
+      .topbar { padding-left: 28px; padding-right: 28px; }
+      .content-grid { grid-template-columns: minmax(0,1fr) 255px; gap: 17px; }
+      .pitch-box, .lead-actions, .why-match { margin-left: 0; padding-left: 12px; }
+      .lead-actions { padding-left: 0; }
+      .lead-footer-meta { margin-left: 0; }
+      .view-original { margin-left: 0; }
+    }
+    @media (max-width: 980px) {
+      :root { --sidebar: 218px; }
+      .content-grid { grid-template-columns: minmax(0,1fr); }
+      .right-rail { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .privacy-note { grid-column: 1/-1; }
+    }
+    @media (max-width: 700px) {
+      :root { --sidebar: 0px; }
+      body { background: #fff; }
+      .sidebar { display: none; }
+      .main-shell { margin-left: 0; padding-bottom: 77px; }
+      .topbar { height: 62px; padding: 0 17px; }
+      .mobile-menu-btn { display: grid; place-items: center; width: 33px; height: 33px; background: white; border: 1px solid var(--line); border-radius: 8px; color: #667085; }
+      .crumbs { margin-right: auto; margin-left: 10px; font-size: 11px; }
+      .crumbs .crumb-home { display: none; }
+      .top-actions { gap: 8px; }
+      .trial-pill { padding: 7px 9px; font-size: 9px; gap: 6px; }
+      .topbar .upgrade-btn { padding: 9px 10px; font-size: 10px; }
+      .page-wrap { padding: 28px 16px 26px; }
+      .page-intro { display: block; margin-bottom: 20px; }
+      h1 { font-size: 28px; letter-spacing: -.9px; }
+      .intro-copy { font-size: 12px; max-width: 360px; }
+      .intro-date { display: none; }
+      .search-panel { padding: 14px; border-radius: 13px; margin-bottom: 23px; }
+      .search-row { display: grid; grid-template-columns: 1fr; gap: 9px; }
+      .search-input-wrap { height: 49px; }
+      .search-submit { min-width: 0; width: 100%; height: 45px; }
+      .search-bottom { display: block; }
+      .sample-group { gap: 6px; }
+      .sample-label { width: 100%; margin-bottom: 1px; }
+      .sample-chip { padding: 6px 9px; font-size: 9px; }
+      .search-note { margin-top: 11px; }
+      .section-head { align-items: flex-start; }
+      .section-title h2 { font-size: 16px; }
+      .sort-select { display: none; }
+      .filter-button { padding: 8px; }
+      .tabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .tab-btn { padding: 9px 7px; font-size: 10px; }
+      .tab-hint { margin-top: -5px; font-size: 9px; }
+      .lead-list { gap: 11px; }
+      .lead-card { padding: 14px 13px 13px; border-radius: 12px; }
+      .lead-meta { margin-bottom: 11px; }
+      .lead-id { display: none; }
+      .lead-title { font-size: 12px; }
+      .lead-snippet { font-size: 10px; }
+      .source-avatar { width: 29px; height: 29px; }
+      .lead-footer-meta { gap: 9px; margin: 9px 0 10px; }
+      .why-match { margin: 0 0 10px; font-size: 9px; }
+      .pitch-box { padding: 10px; margin: 0 0 10px; }
+      .pitch-text { font-size: 9px; }
+      .lead-actions { padding: 0; gap: 7px; }
+      .lead-actions-left { flex: 1; }
+      .small-btn { flex: 1; padding: 7px 6px; font-size: 9px; }
+      .small-btn.contact { min-width: 0; flex: 1.1; }
+      .view-original { margin-top: 10px; }
+      .right-rail { grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 19px; }
+      .rail-card { padding: 13px; }
+      .rail-card.sources-card { grid-column: 1/-1; }
+      .rail-heading { margin-bottom: 10px; }
+      .rail-heading h3 { font-size: 11px; }
+      .usage-number strong { font-size: 22px; }
+      .rail-cta { font-size: 9px; padding: 8px 6px; }
+      .page-headline { display: block; margin-bottom: 16px; }
+      .page-headline h1 { font-size: 26px; }
+      .page-headline p { font-size: 11px; }
+      .simple-panel { padding: 13px; }
+      .saved-row { grid-template-columns: minmax(0,1fr) 91px; gap: 7px; }
+      .saved-source { display: none; }
+      .status-select { font-size: 8px; padding: 6px 4px; }
+      .settings-grid { grid-template-columns: 1fr; gap: 15px; }
+      .settings-menu { display: flex; overflow-x: auto; padding-bottom: 3px; }
+      .settings-menu button { white-space: nowrap; }
+      .settings-form-grid { grid-template-columns: 1fr; }
+      .settings-form-grid .full { grid-column: auto; }
+      .mobile-bottom { display: grid; position: fixed; z-index: 30; bottom: 0; left: 0; right: 0; height: 66px; background: rgba(255,255,255,.97); border-top: 1px solid var(--line); backdrop-filter: blur(12px); grid-template-columns: repeat(4,1fr); padding: 6px 7px max(6px, env(safe-area-inset-bottom)); }
+      .mobile-nav-item { border: 0; background: transparent; color: #98a2b3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 9px; font-weight: 700; }
+      .mobile-nav-item.active { color: var(--orange-dark); }
+      .mobile-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(16,24,40,.35); display: none; }
+      .mobile-overlay.open { display: block; }
+      .mobile-drawer { position: absolute; left: 0; top: 0; bottom: 0; width: min(300px, 84vw); padding: 23px 16px; background: white; box-shadow: 12px 0 35px rgba(16,24,40,.12); transform: translateX(-100%); transition: transform .22s ease; }
+      .mobile-overlay.open .mobile-drawer { transform: translateX(0); }
+      .mobile-drawer .brand { margin-bottom: 35px; }
+      .mobile-drawer .sidebar-help { margin-top: 28px; }
+      .modal-backdrop { align-items: flex-end; padding: 0; }
+      .modal { width: 100%; max-height: 91vh; border-radius: 18px 18px 0 0; }
+      .modal-top { padding: 19px 17px 15px; }
+      .modal-top h2 { font-size: 19px; }
+      .trial-banner { margin: 14px 15px 0; }
+      .pricing-grid { grid-template-columns: 1fr; padding: 16px 15px 17px; gap: 10px; }
+      .price-card { padding: 14px; }
+      .price-card.featured { order: -1; }
+      .plan-features { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+      .plan-price { font-size: 24px; }
+      .modal-foot { padding: 12px 15px max(15px, env(safe-area-inset-bottom)); }
+      .demo-modal-content { padding: 19px 17px 22px; }
+      #toast { bottom: 82px; }
+    }
+    @media (max-width: 360px) {
+      .topbar { padding: 0 11px; }
+      .trial-pill { font-size: 8px; padding: 6px 7px; }
+      .topbar .upgrade-btn { font-size: 9px; padding: 8px; }
+      .page-wrap { padding-left: 12px; padding-right: 12px; }
+      .right-rail { grid-template-columns: 1fr; }
+      .rail-card.sources-card { grid-column: auto; }
+      .lead-actions-left { gap: 5px; }
+      .small-btn { font-size: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="white" stroke-width="1.5" opacity=".7"/><circle cx="12" cy="12" r="4.5" stroke="white" stroke-width="1.5"/><path d="M12 12L19 5M12 12H20" stroke="white" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="white"/></svg></div>
+        <div class="brand-name">Lead<span>Radar</span></div>
+      </div>
+      <p class="nav-label">Workspace</p>
+      <nav class="nav-list">
+        <button class="nav-item active" data-page="discover" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4M8 10.8h5.6M10.8 8v5.6" stroke-linecap="round"/></svg></span>Discover</button>
+        <button class="nav-item" data-page="saved"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21V4.8Z" stroke-linejoin="round"/></svg></span>Saved Leads<span class="nav-count" id="savedCount">0</span></button>
+        <button class="nav-item" data-page="activity"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Activity</button>
+      </nav>
+      <p class="nav-label" style="margin-top:31px">Preferences</p>
+      <nav class="nav-list">
+        <button class="nav-item" data-page="settings"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1.9-1.1 1.9-1.3-.5a8 8 0 0 1-1.4.8l-.2 1.4h-2.2l-.3-1.4a8 8 0 0 1-1.5-.8l-1.2.5-1.1-1.9 1.1-.9a7.5 7.5 0 0 1 0-1.7l-1.1-.9 1.1-1.9 1.3.5a8 8 0 0 1 1.4-.8l.3-1.4h2.2l.3 1.4a8 8 0 0 1 1.4.8l1.3-.5 1.1 1.9-1.1.9a7.5 7.5 0 0 1 0 1.6Z" transform="translate(-2 -2) scale(1.16)"/></svg></span>Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-help">
+          <p class="help-title">Need a hand?</p>
+          <p class="help-copy">Learn how to find better leads and get more from LeadRadar.</p>
+          <button class="text-link" data-demo="help">Explore quick guide <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="user-mini">
+          <div class="avatar">AS</div>
+          <div><div class="user-name">Alex Smith</div><div class="user-email">alex@studio.co</div></div>
+          <div class="user-more" aria-hidden="true">···</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg></button>
+        <div class="crumbs"><span class="crumb-home">Workspace</span><span class="crumb-home">/</span><strong id="breadcrumbCurrent">Discover</strong></div>
+        <div class="top-actions">
+          <div class="trial-pill"><span class="trial-dot"></span><span><strong id="trialRemaining">12</strong> / 15 searches left</span></div>
+          <button class="primary-btn upgrade-btn" id="upgradeBtn" aria-label="Upgrade plan">Upgrade plan <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </header>
+
+      <main class="page-wrap">
+        <section class="page-section active" id="discoverPage" aria-labelledby="discoverTitle">
+          <div class="page-intro">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-mark"></span> Your next customer is out there</div>
+              <h1 id="discoverTitle">Find people already looking<br class="desktop-break"/> for what you offer.</h1>
+              <p class="intro-copy">Search the open web for real conversations, requests, and buying signals. Start with a service, a location, or simply describe your ideal customer.</p>
+            </div>
+            <div class="intro-date" id="todayLabel">Your lead radar is ready</div>
+          </div>
+
+          <section class="search-panel" aria-label="Find leads">
+            <div class="search-label"><span>What customers are you looking for?</span><span>Search in your own words</span></div>
+            <form id="searchForm" class="search-row">
+              <div class="search-input-wrap">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
+                <input class="search-input" id="searchInput" type="search" autocomplete="off" placeholder="e.g. Solar installation in Lahore, web design clients…" aria-label="Describe the customers you want to find" />
+              </div>
+              <button class="primary-btn search-submit" type="submit">Find fresh leads <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </form>
+            <div class="search-bottom">
+              <div class="sample-group"><span class="sample-label">Try a search</span><button class="sample-chip" data-query="Solar installation in Lahore">Solar Lahore</button><button class="sample-chip" data-query="Web design clients">Web design clients</button><button class="sample-chip" data-query="Wedding catering in Lahore">Wedding catering</button></div>
+              <div class="search-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/></svg> Public sources only</div>
+            </div>
+          </section>
+
+          <div class="content-grid">
+            <div class="results-column">
+              <div class="section-head">
+                <div class="section-title"><h2 id="resultsHeading">Fresh opportunities</h2><span class="result-count" id="resultCount">20 sample matches</span></div>
+                <div class="result-tools">
+                  <div class="filter-wrap">
+                    <button class="filter-button" id="filterBtn" aria-expanded="false" aria-controls="filterPanel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M7 12h10m-7 5h4" stroke-linecap="round"/><circle cx="8" cy="7" r="1.4" fill="white"/><circle cx="15" cy="12" r="1.4" fill="white"/><circle cx="12" cy="17" r="1.4" fill="white"/></svg>Filters</button>
+                    <div class="filter-panel" id="filterPanel">
+                      <h3>Refine your results</h3>
+                      <div class="field"><label for="locationFilter">Location</label><select id="locationFilter"><option value="all">Any location</option><option value="lahore">Lahore</option><option value="karachi">Karachi</option><option value="islamabad">Islamabad</option></select></div>
+                      <div class="field"><label for="sourceFilter">Source type</label><select id="sourceFilter"><option value="all">All public sources</option><option value="community">Community post</option><option value="forum">Forum</option><option value="marketplace">Marketplace</option></select></div>
+                      <div class="field"><label for="relevanceFilter">Lead relevance</label><select id="relevanceFilter"><option value="all">All matches</option><option value="high">High relevance only</option></select></div>
+                      <div class="filter-actions"><button class="secondary-btn" id="resetFilters" type="button">Reset</button><button class="primary-btn" id="applyFilters" type="button">Apply filters</button></div>
+                    </div>
+                  </div>
+                  <label class="sr-only" for="sortSelect">Sort results</label><select class="sort-select" id="sortSelect"><option>Best match</option><option>Newest first</option></select>
+                </div>
+              </div>
+              <div class="tabs" role="tablist" aria-label="Lead freshness">
+                <button class="tab-btn active" role="tab" aria-selected="true" data-tab="fresh">Fresh <span>(20 min – 2 hrs)</span></button>
+                <button class="tab-btn" role="tab" aria-selected="false" data-tab="recent">Recent <span>(2 – 48 hrs)</span></button>
+              </div>
+              <p class="tab-hint" id="tabHint">People who have posted recently — a good time to start a conversation.</p>
+              <div class="loading-state" id="loadingState" role="status" aria-live="polite"><span class="spinner"></span><strong>Scanning for matching conversations…</strong><span class="loading-steps" id="loadingStep">Finding public signals</span></div>
+              <div class="lead-list" id="leadList" aria-live="polite"></div>
+              <div class="results-footer"><span>Showing demo lead previews · Sources are illustrative</span><button class="text-link" id="loadMoreBtn">Explore more <span aria-hidden="true">→</span></button></div>
+            </div>
+
+            <aside class="right-rail" aria-label="Account overview">
+              <section class="rail-card">
+                <div class="rail-heading"><h3>Free search allowance</h3><span>Trial</span></div>
+                <div class="usage-number"><strong id="usageNumber">12</strong><span>searches remaining</span></div>
+                <div class="progress-track"><div class="progress-fill" id="usageProgress"></div></div>
+                <div class="usage-foot"><span>3 of 15 used</span><span>Resets with plan</span></div>
+                <button class="secondary-btn rail-cta" id="seePlansBtn">Compare plans <span aria-hidden="true">→</span></button>
+              </section>
+              <section class="rail-card">
+                <div class="rail-heading"><h3>Your workspace</h3><span>This week</span></div>
+                <div class="mini-stat-list">
+                  <div class="mini-stat"><div class="stat-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4" stroke-linecap="round"/></svg></div><div class="stat-copy"><strong id="searchesMade">3 searches</strong><span>Searches completed</span></div><span class="stat-trend">Active</span></div>
+                  <div class="mini-stat"><div class="stat-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21V4.8Z" stroke-linejoin="round"/></svg></div><div class="stat-copy"><strong id="savedStat">0 saved leads</strong><span>Worth following up</span></div><span class="stat-trend">Saved</span></div>
+                </div>
+              </section>
+              <section class="rail-card sources-card">
+                <div class="rail-heading"><h3>Built for signal, not noise</h3></div>
+                <div class="source-line"><span>Public conversations</span><strong>Discover</strong></div>
+                <div class="source-line"><span>Buying intent context</span><strong>Understand</strong></div>
+                <div class="source-line"><span>Personalized outreach</span><strong>Connect</strong></div>
+              </section>
+              <div class="privacy-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 19 6v5c0 4.5-2.9 7.8-7 10-4.1-2.2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>LeadRadar is designed around publicly available business conversations. Always respect each platform's rules and contact preferences.</span></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="page-section" id="savedPage" aria-labelledby="savedTitle">
+          <div class="page-headline"><div><div class="eyebrow"><span class="eyebrow-mark"></span> Keep good conversations close</div><h1 id="savedTitle">Saved leads</h1><p>Your shortlist of people and businesses worth following up with.</p></div><button class="secondary-btn" data-go="discover">Find more leads <span aria-hidden="true">→</span></button></div>
+          <div class="simple-panel">
+            <div id="savedRows"></div>
+            <div class="saved-empty" id="savedEmpty"><div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21V4.8Z" stroke-linejoin="round"/></svg></div><h3>Your shortlist starts here</h3><p>Save a promising lead from Discover and it will show up here.</p><button class="primary-btn" data-go="discover">Discover leads</button></div>
+          </div>
+        </section>
+
+        <section class="page-section" id="activityPage" aria-labelledby="activityTitle">
+          <div class="page-headline"><div><div class="eyebrow"><span class="eyebrow-mark"></span> A clear view of your progress</div><h1 id="activityTitle">Activity</h1><p>Your recent searches and the actions you've taken.</p></div><button class="secondary-btn" data-go="discover">New search <span aria-hidden="true">→</span></button></div>
+          <div class="simple-panel"><div class="activity-list" id="activityList"></div></div>
+        </section>
+
+        <section class="page-section" id="settingsPage" aria-labelledby="settingsTitle">
+          <div class="page-headline"><div><div class="eyebrow"><span class="eyebrow-mark"></span> Make LeadRadar work your way</div><h1 id="settingsTitle">Settings</h1><p>Manage your profile, outreach preferences, and notifications.</p></div></div>
+          <div class="simple-panel settings-grid">
+            <nav class="settings-menu" aria-label="Settings sections"><button class="active" data-setting="profile">Profile</button><button data-setting="pitch">AI pitch preferences</button><button data-setting="search">Search preferences</button><button data-setting="notifications">Notifications</button><button data-setting="privacy">Privacy & security</button><button data-setting="billing">Plan & billing</button></nav>
+            <div class="settings-content" id="settingsContent"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="mobile-bottom" aria-label="Mobile navigation">
+      <button class="mobile-nav-item active" data-page="discover"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4" stroke-linecap="round"/></svg><span>Discover</span></button>
+      <button class="mobile-nav-item" data-page="saved"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21V4.8Z" stroke-linejoin="round"/></svg><span>Saved</span></button>
+      <button class="mobile-nav-item" data-page="activity"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Activity</span></button>
+      <button class="mobile-nav-item" data-page="settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 13.5v-3l-2-.7-.6-1 1-1.8-2.1-2.1-1.8 1-1-.5-.7-2h-3l-.7 2-1 .5-1.8-1-2.1 2.1 1 1.8-.5 1-2 .7v3l2 .7.5 1-1 1.8 2.1 2.1 1.8-1 1 .5.7 2h3l.7-2 1-.5 1.8 1 2.1-2.1-1-1.8.6-1 2-.7Z" transform="translate(1 1) scale(.92)"/></svg><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <div class="mobile-overlay" id="mobileOverlay" aria-hidden="true">
+    <div class="mobile-drawer" role="dialog" aria-label="Navigation menu">
+      <div class="brand"><div class="brand-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="white" stroke-width="1.5" opacity=".7"/><circle cx="12" cy="12" r="4.5" stroke="white" stroke-width="1.5"/><path d="M12 12L19 5M12 12H20" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg></div><div class="brand-name">Lead<span>Radar</span></div><button class="close-btn" id="closeMobileMenu" style="margin-left:auto" aria-label="Close navigation">×</button></div>
+      <p class="nav-label">Workspace</p>
+      <nav class="nav-list"><button class="nav-item active" data-page="discover">⌕ <span>Discover</span></button><button class="nav-item" data-page="saved">♧ <span>Saved Leads</span><span class="nav-count" id="drawerSavedCount">0</span></button><button class="nav-item" data-page="activity">↗ <span>Activity</span></button></nav>
+      <p class="nav-label" style="margin-top:28px">Preferences</p><nav class="nav-list"><button class="nav-item" data-page="settings">⚙ <span>Settings</span></button></nav>
+      <div class="sidebar-help"><p class="help-title">Need a hand?</p><p class="help-copy">Learn how to find better leads and get more from LeadRadar.</p><button class="text-link" data-demo="help">Explore quick guide →</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="pricingModal" role="presentation" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="pricingTitle">
+      <div class="modal-top"><div><h2 id="pricingTitle">Find your next level.</h2><p>More searches. More opportunities. More room to grow.</p></div><button class="close-btn" data-close-modal aria-label="Close pricing dialog"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg></button></div>
+      <div class="trial-banner"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" stroke-linecap="round"/><circle cx="12" cy="12" r="4"/></svg><div><strong>Start your 7-day free trial — card required</strong><span>Explore the full experience. Cancel anytime before your trial ends.</span></div></div>
+      <div class="pricing-grid">
+        <article class="price-card"><div class="plan-name">Starter</div><div class="plan-price">$9 <small>/ month</small></div><div class="plan-local">Approx. Rs. 1,500 / month</div><div class="plan-divider"></div><ul class="plan-features"><li>✓ 50 searches per month</li><li>✓ 10 leads per search</li><li>✓ AI-written outreach pitches</li><li>✓ Save and organize leads</li></ul><button class="secondary-btn plan-select" data-plan="Starter">Choose Starter</button></article>
+        <article class="price-card featured"><span class="popular-label">Most popular</span><div class="plan-name">Pro</div><div class="plan-price">$19 <small>/ month</small></div><div class="plan-local">Approx. Rs. 3,500 / month</div><div class="plan-divider"></div><ul class="plan-features"><li>✓ 200 searches per month</li><li>✓ 20 leads per search</li><li>✓ Live lead alerts</li><li>✓ AI-written outreach pitches</li></ul><button class="primary-btn plan-select" data-plan="Pro">Start Pro trial</button></article>
+        <article class="price-card"><div class="plan-name">Unlimited</div><div class="plan-price">$39 <small>/ month</small></div><div class="plan-local">Approx. Rs. 7,500 / month</div><div class="plan-divider"></div><ul class="plan-features"><li>✓ Unlimited searches*</li><li>✓ 30 leads per search</li><li>✓ Auto-copy pitch</li><li>✓ Live lead alerts</li></ul><button class="secondary-btn plan-select" data-plan="Unlimited">Choose Unlimited</button></article>
+      </div>
+      <div class="modal-foot">*Unlimited searches are subject to fair usage. Prices are illustrative for this UI preview; billing is not connected.</div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="infoModal" role="presentation" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle" style="max-width:480px">
+      <div class="modal-top"><div><h2 id="infoTitle">Demo preview</h2><p id="infoSubtitle">This interaction is part of the prototype.</p></div><button class="close-btn" data-close-modal aria-label="Close dialog">×</button></div>
+      <div class="demo-modal-content" id="infoContent"></div>
+    </section>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#73e0a7" stroke-width="2.2"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="toastText">Copied to clipboard</span></div>
+
+  <script>
+    (() => {
+      'use strict';
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const state = {
+        activePage: 'discover',
+        activeTab: 'fresh',
+        query: '',
+        remaining: 12,
+        searches: 3,
+        saved: [],
+        savedStatuses: {},
+        activity: [
+          { title: 'Explored fresh opportunities', detail: 'Solar installation in Lahore · 20 matches', time: 'Today, 10:42 AM', type: 'search' },
+          { title: 'Explored recent conversations', detail: 'Web design clients · 16 matches', time: 'Today, 9:18 AM', type: 'search' },
+          { title: 'Started your LeadRadar workspace', detail: 'Your free trial is ready to explore', time: 'Yesterday', type: 'start' }
+        ],
+        filters: { location: 'all', source: 'all', relevance: 'all' },
+        loadingTimer: null
+      };
+
+      const leadBundles = {
+        default: {
+          fresh: [
+            { id:'LR-2048', time:'22 min ago', platform:'Community post', type:'community', icon:'community', location:'Lahore', relevance:'High match', score:'94%', title:'Looking for a reliable solar company in Lahore', snippet:'Need a trusted team for a 10kW solar setup at our home in DHA. Would appreciate recent installation references and a clear quotation.', why:'They are actively comparing installers and asking for recommendations.', pitch:'Hi! Saw your post about the 10kW solar setup in DHA. We help homeowners plan reliable solar installations and can share a few recent project examples, along with a clear estimate. Would it be helpful if I sent those over?', expanded:false },
+            { id:'LR-2049', time:'38 min ago', platform:'Public post', type:'community', icon:'public', location:'Karachi', relevance:'High match', score:'91%', title:'Need someone to build a clean website for my business', snippet:'Launching a small brand next month and looking for a web designer who can make a modern, mobile-friendly website. Please share portfolios and pricing.', why:'A defined project and request for portfolios indicate near-term buying intent.', pitch:'Hi! I came across your post about launching your brand. I design clean, mobile-friendly websites for growing businesses and would be happy to share a few relevant examples and a straightforward project estimate. Are you open to taking a look?', expanded:false },
+            { id:'LR-2050', time:'54 min ago', platform:'Local forum', type:'forum', icon:'forum', location:'Lahore', relevance:'Strong match', score:'88%', title:'Catering recommendations for a 150-guest wedding', snippet:'We are arranging a wedding in November and need catering options for around 150 guests. Looking for quality food, dependable service, and menu suggestions.', why:'The request includes event size, timing, and specific vendor requirements.', pitch:'Hello! I noticed you are looking for catering for a 150-guest wedding. We can help with menu planning and coordinated service for events of this size. I would be glad to share sample menus and package details if you are still comparing options.', expanded:false },
+            { id:'LR-2051', time:'1 hr ago', platform:'Business forum', type:'forum', icon:'forum', location:'Islamabad', relevance:'Good match', score:'82%', title:'Any recommendations for office cleaning services?', snippet:'Our team has moved into a new office and we are exploring weekly cleaning support. Ideally looking for a professional service with flexible scheduling.', why:'A business is evaluating an ongoing service rather than browsing casually.', pitch:'Hi there! Saw your note about finding weekly office cleaning support. We provide scheduled workplace cleaning with flexible plans, and I can share what a typical service package includes. Would you like a quick overview?', expanded:false }
+          ],
+          recent: [
+            { id:'LR-1981', time:'3 hrs ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'High match', score:'93%', title:'Comparing quotes for a hybrid solar system', snippet:'Got a few recommendations for a 12kW hybrid setup in Johar Town. Still comparing panel options, warranty terms, and installation timelines.', why:'They are at the quote-comparison stage and still evaluating providers.', pitch:'Hi! I saw you are comparing options for a 12kW hybrid setup in Johar Town. We can help you compare system components, warranty coverage, and installation timelines without the guesswork. Happy to share a transparent breakdown.', expanded:false },
+            { id:'LR-1982', time:'5 hrs ago', platform:'Freelance forum', type:'forum', icon:'forum', location:'Karachi', relevance:'High match', score:'90%', title:'Looking for a WordPress redesign for an existing store', snippet:'Our online store needs a cleaner layout and better mobile experience. Looking for someone who can improve the current site without disrupting orders.', why:'A clear redesign brief with a business-critical requirement.', pitch:'Hi! Noticed your post about refreshing your WordPress store. I work on cleaner storefront experiences and mobile usability, with a focus on keeping existing customer journeys intact. I can share a few examples if useful.', expanded:false },
+            { id:'LR-1983', time:'9 hrs ago', platform:'Community post', type:'community', icon:'community', location:'Islamabad', relevance:'Strong match', score:'87%', title:'Need a photographer for a corporate event next month', snippet:'Planning a one-day company event and searching for a photographer who can cover candid moments, speakers, and a few team portraits.', why:'The event date and coverage requirements suggest a defined service need.', pitch:'Hello! I came across your post looking for corporate event photography. We cover speaker sessions, candid moments, and team portraits, and I would be happy to share a relevant event gallery and availability.', expanded:false },
+            { id:'LR-1984', time:'1 day ago', platform:'Marketplace request', type:'marketplace', icon:'market', location:'Lahore', relevance:'Good match', score:'81%', title:'Seeking a supplier for custom office furniture', snippet:'We are fitting out a small workspace and looking for custom desks and storage units. Interested in durable finishes and delivery within the city.', why:'The buyer has a defined procurement need and delivery location.', pitch:'Hi! Saw your request for custom office furniture. We can help with made-to-measure desks and storage, including finish options and local delivery. Would you like to see a few styles and an estimate?', expanded:false }
+          ]
+        },
+        solar: {
+          fresh: [
+            { id:'LR-3110', time:'18 min ago', platform:'Community post', type:'community', icon:'community', location:'Lahore', relevance:'High match', score:'97%', title:'Need a 10kW solar setup for a home in DHA Lahore', snippet:'Looking for two or three reputable installers. Please share recent work, panel details, net-metering guidance, and an itemized quote.', why:'Specific system size, location, and quotation request show strong purchase intent.', pitch:'Hi! I saw your request for a 10kW home solar setup in DHA. We can walk you through suitable system options, installation details, and an itemized estimate. I would be happy to share recent work from similar homes.', expanded:false },
+            { id:'LR-3111', time:'41 min ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'High match', score:'94%', title:'Recommendations for solar panels and installation', snippet:'Electricity bills have become difficult to manage. Looking for a dependable installer who can explain hybrid vs. on-grid options for our house.', why:'They are actively researching system types and looking for an installer.', pitch:'Hello! Noticed you are exploring solar options for your home. We can explain the practical differences between hybrid and on-grid systems and help you compare a setup that fits your usage. Would a quick consultation be useful?', expanded:false },
+            { id:'LR-3112', time:'1 hr ago', platform:'Local forum', type:'forum', icon:'forum', location:'Karachi', relevance:'Strong match', score:'89%', title:'Need a commercial solar quotation for a small factory', snippet:'We are assessing rooftop solar for our facility and need a preliminary proposal with expected capacity, equipment details, and project timeline.', why:'Commercial project scope and a request for a proposal indicate a qualified opportunity.', pitch:'Hi! I came across your note about a rooftop solar proposal for your facility. We can help assess capacity, equipment options, and project timelines for commercial sites. Happy to arrange an initial discussion.', expanded:false },
+            { id:'LR-3113', time:'1 hr ago', platform:'Community post', type:'community', icon:'community', location:'Islamabad', relevance:'Good match', score:'84%', title:'Anyone recently installed solar in Islamabad?', snippet:'Trying to shortlist companies for a 15kW system. Interested in honest feedback about after-sales support and warranty handling.', why:'They are shortlisting providers and specifically evaluating service quality.', pitch:'Hi! Saw that you are shortlisting companies for a 15kW system. Alongside equipment, after-sales support is important, and I can share how our service and warranty process works. Would that be helpful?', expanded:false }
+          ],
+          recent: [
+            { id:'LR-3011', time:'4 hrs ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'High match', score:'92%', title:'Comparing solar installation offers in Johar Town', snippet:'Have received two proposals for a hybrid setup and would like a third opinion on the equipment, price, and warranty terms.', why:'They are comparing live quotations and may welcome a credible alternative.', pitch:'Hi! I noticed you are comparing hybrid solar proposals in Johar Town. We can provide a second opinion on the system design, equipment, and warranty details so you can compare like for like.', expanded:false },
+            { id:'LR-3012', time:'7 hrs ago', platform:'Forum', type:'forum', icon:'forum', location:'Lahore', relevance:'High match', score:'90%', title:'Looking for solar with backup for a three-floor house', snippet:'Need a system that can handle daytime usage and backup for essential appliances. Looking for installation guidance and realistic pricing.', why:'Their power needs are defined and they are asking for pricing guidance.', pitch:'Hello! Saw your question about solar with backup for a three-floor home. We can help estimate capacity around your daytime load and backup needs, then outline realistic options and pricing.', expanded:false },
+            { id:'LR-3013', time:'11 hrs ago', platform:'Community post', type:'community', icon:'community', location:'Karachi', relevance:'Strong match', score:'86%', title:'Need solar maintenance and panel cleaning service', snippet:'Looking for a reliable team to inspect an existing rooftop system and advise on maintenance. Prefer a provider who can visit the site.', why:'An existing system and site-visit request signal an actionable service need.', pitch:'Hi! I came across your request for solar system maintenance. We can arrange an inspection and advise on cleaning and upkeep based on the system condition. Would you like to discuss a site visit?', expanded:false },
+            { id:'LR-3014', time:'1 day ago', platform:'Business forum', type:'forum', icon:'forum', location:'Islamabad', relevance:'Good match', score:'80%', title:'Seeking a solar proposal for a small office building', snippet:'We are exploring rooftop solar and looking for a vendor who can provide an initial assessment and explain the approval process.', why:'A business buyer is exploring a defined project and vendor assessment.', pitch:'Hi! Noticed you are exploring rooftop solar for your office building. We can help with an initial assessment and explain the project steps, including the relevant approvals. Happy to share more details.', expanded:false }
+          ]
+        },
+        web: {
+          fresh: [
+            { id:'LR-4210', time:'16 min ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'High match', score:'96%', title:'Need a modern website for a new consulting business', snippet:'Starting a consulting practice and looking for someone to create a polished website with service pages, lead form, and a simple way to update content.', why:'They have a defined website scope and are actively seeking a provider.', pitch:'Hi! I saw your post about launching a consulting website. I build polished, easy-to-manage sites with clear service pages and lead forms. I would be happy to share a couple of relevant examples and a project estimate.', expanded:false },
+            { id:'LR-4211', time:'33 min ago', platform:'Freelance forum', type:'forum', icon:'forum', location:'Karachi', relevance:'High match', score:'93%', title:'Searching for a web designer for a small e-commerce brand', snippet:'Need a clean storefront that works smoothly on mobile. Prefer someone who can help with product pages, checkout flow, and basic SEO setup.', why:'The brief names core deliverables and suggests a near-term project.', pitch:'Hello! Noticed you are looking for an e-commerce website designer. I focus on clean mobile storefronts, product pages, and friction-free checkout. I can share a few relevant builds if you are still reviewing options.', expanded:false },
+            { id:'LR-4212', time:'52 min ago', platform:'Community post', type:'community', icon:'community', location:'Islamabad', relevance:'Strong match', score:'89%', title:'Who can redesign our outdated company website?', snippet:'We have an older site that needs a fresh look and better mobile layout. Looking for a professional who can keep the content but improve the experience.', why:'A clear redesign need and mobile requirement show service intent.', pitch:'Hi! I came across your post about updating your company website. We can refresh the visual design and mobile experience while keeping the content and structure that already work. Happy to show a before-and-after example.', expanded:false },
+            { id:'LR-4213', time:'1 hr ago', platform:'Business forum', type:'forum', icon:'forum', location:'Lahore', relevance:'Good match', score:'85%', title:'Need a landing page for an upcoming product launch', snippet:'Looking for a fast, conversion-focused landing page with a product overview, early access form, and analytics setup.', why:'A launch deadline and specific page requirements make this a strong opportunity.', pitch:'Hi! Saw your note about the upcoming product launch. We can create a focused landing page with a clear product story, sign-up flow, and analytics. Would you like to see a few examples?', expanded:false }
+          ],
+          recent: [
+            { id:'LR-4110', time:'3 hrs ago', platform:'Freelance forum', type:'forum', icon:'forum', location:'Lahore', relevance:'High match', score:'92%', title:'Looking for a WordPress specialist for a site refresh', snippet:'We want to improve our current website speed and design without rebuilding everything. Need someone experienced with WordPress and mobile optimization.', why:'The business is seeking a specialist to improve an existing site.', pitch:'Hi! I noticed your post about refreshing your WordPress site. I can help improve page speed and mobile usability while preserving the parts of your current site that are working well.', expanded:false },
+            { id:'LR-4111', time:'6 hrs ago', platform:'Public post', type:'community', icon:'public', location:'Karachi', relevance:'High match', score:'90%', title:'Need a portfolio website for a creative studio', snippet:'Looking for a designer/developer who can create a visual portfolio with project case studies and a simple contact flow.', why:'They have a clear site type and are looking for a service provider.', pitch:'Hello! Saw that you are planning a portfolio site for your studio. We can build a visual-first experience with clear case studies and a simple contact journey. Happy to share examples of similar work.', expanded:false },
+            { id:'LR-4112', time:'10 hrs ago', platform:'Community post', type:'community', icon:'community', location:'Islamabad', relevance:'Strong match', score:'86%', title:'Need help setting up an online store', snippet:'We are moving from Instagram orders to a proper website and need help setting up products, payments, and delivery information.', why:'The business is moving to a new sales channel and needs implementation help.', pitch:'Hi! Noticed you are moving your orders to an online store. We can help set up product pages, payment flow, and delivery information so the transition is smooth. Would you like to talk through the options?', expanded:false },
+            { id:'LR-4113', time:'1 day ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'Good match', score:'82%', title:'Looking for a designer to improve our SaaS landing page', snippet:'Need a clearer story and a more professional look for our software website. Open to suggestions on layout, copy hierarchy, and conversion flow.', why:'They are seeking a specialist and have identified specific improvements.', pitch:'Hi! I came across your post about improving your SaaS landing page. We help software teams clarify their value proposition and create cleaner conversion paths. I can share a few examples and ideas for your page.', expanded:false }
+          ]
+        },
+        wedding: {
+          fresh: [
+            { id:'LR-5310', time:'21 min ago', platform:'Community post', type:'community', icon:'community', location:'Lahore', relevance:'High match', score:'97%', title:'Need catering for a wedding event of around 180 guests', snippet:'Looking for a catering team for a family wedding in Lahore. Need menu options, tasting details, and a clear per-head price.', why:'Guest count and requested pricing make this a clear vendor enquiry.', pitch:'Hello! I saw your post about catering for around 180 guests. We can share menu options and per-head packages, and arrange a tasting so you can choose what works best for your event. Would you like the details?', expanded:false },
+            { id:'LR-5311', time:'45 min ago', platform:'Local forum', type:'forum', icon:'forum', location:'Karachi', relevance:'High match', score:'92%', title:'Recommendations for an outdoor wedding catering setup', snippet:'Planning an outdoor event and searching for caterers with experience in live counters, dinner service, and guest coordination.', why:'They have an event format and specific service requirements.', pitch:'Hi! Noticed you are planning an outdoor wedding and looking for catering support. We can help with live counters, dinner service, and event coordination. Happy to share sample menus and setup options.', expanded:false },
+            { id:'LR-5312', time:'1 hr ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'Strong match', score:'88%', title:'Searching for a birthday party caterer for 70 people', snippet:'Need a reliable caterer for a home event next month. Interested in a simple buffet, snacks, and setup support.', why:'The date, size, and menu requirements indicate an active booking need.', pitch:'Hello! Saw your request for catering for a 70-person birthday event. We can help with a simple buffet, snacks, and setup support. I would be glad to share a few package ideas and pricing.', expanded:false },
+            { id:'LR-5313', time:'1 hr ago', platform:'Community post', type:'community', icon:'community', location:'Islamabad', relevance:'Good match', score:'83%', title:'Need a caterer for a corporate dinner', snippet:'Organizing a company dinner for about 100 guests and looking for a team that can manage food service and presentation at the venue.', why:'A business event with a known headcount and service brief.', pitch:'Hi! I came across your post about a 100-guest corporate dinner. We provide coordinated catering and service for business events, and I can share menu and setup options for your venue.', expanded:false }
+          ],
+          recent: [
+            { id:'LR-5210', time:'4 hrs ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'High match', score:'92%', title:'Comparing wedding buffet menus for November', snippet:'Have shortlisted a venue and now looking for caterers who can offer a balanced menu within our budget. Would like to arrange a tasting.', why:'They are at the provider comparison stage and ready to evaluate menus.', pitch:'Hi! Noticed you are comparing buffet menus for your November wedding. We can share options across different budgets and arrange a tasting to help you decide. Would you like our sample menus?', expanded:false },
+            { id:'LR-5211', time:'8 hrs ago', platform:'Local forum', type:'forum', icon:'forum', location:'Karachi', relevance:'High match', score:'89%', title:'Need food and service staff for a family event', snippet:'Planning a gathering for 120 guests and looking for catering plus service staff. Please share availability and package details.', why:'They need a complete event service and are requesting availability.', pitch:'Hello! I saw your request for catering and service staff for 120 guests. We can help coordinate both food and on-site service, and share package details based on your event plan.', expanded:false },
+            { id:'LR-5212', time:'13 hrs ago', platform:'Community post', type:'community', icon:'community', location:'Islamabad', relevance:'Strong match', score:'85%', title:'Looking for a small event dessert table vendor', snippet:'Need a dessert table for an engagement event, including presentation, a mix of desserts, and delivery to the venue.', why:'A specific event service request with clear deliverables.', pitch:'Hi! Noticed you are looking for a dessert table for an engagement event. We can offer a mix of desserts with coordinated presentation and venue delivery. Happy to share photos and package options.', expanded:false },
+            { id:'LR-5213', time:'1 day ago', platform:'Public post', type:'community', icon:'public', location:'Lahore', relevance:'Good match', score:'81%', title:'Any good caterers for a small office lunch?', snippet:'Looking for a regular lunch provider for a small team. Need rotating menu choices and delivery to our office two or three times a week.', why:'A recurring requirement could become a longer-term service relationship.', pitch:'Hello! Saw your request for a regular office lunch provider. We can discuss rotating menus and scheduled delivery for your team. Would you like a sample weekly menu and pricing?', expanded:false }
+          ]
+        }
+      };
+
+      function getBundleKey(query) {
+        const text = query.toLowerCase();
+        if (/solar|panel|energy|inverter/.test(text)) return 'solar';
+        if (/web|website|wordpress|design|seo|landing/.test(text)) return 'web';
+        if (/wedding|cater|food|event|birthday/.test(text)) return 'wedding';
+        return 'default';
+      }
+      function svgFor(type) {
+        const common = 'width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+        const paths = {
+          community:'<path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7" r="3"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M16 4.2a3 3 0 0 1 0 5.6"/>',
+          public:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.8A2.5 2.5 0 0 1 4 13.5v-8Z"/><path d="M8 8h8M8 11.5h5"/>',
+          forum:'<path d="M4 4.8A1.8 1.8 0 0 1 5.8 3h12.4A1.8 1.8 0 0 1 20 4.8v9.4a1.8 1.8 0 0 1-1.8 1.8H10l-5 4v-4.2A1.8 1.8 0 0 1 4 14V4.8Z"/><path d="M8 8h8M8 11.5h5"/>',
+          market:'<path d="M4 8h16l-1.2-4H5.2L4 8Z"/><path d="M5 8v11h14V8M9 19v-6h6v6"/><path d="M4 8a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0"/>'
+        };
+        return `<svg ${common}>${paths[type] || paths.public}</svg>`;
+      }
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      }
+      function filteredLeads() {
+        const data = leadBundles[getBundleKey(state.query)][state.activeTab];
+        const matches = data.filter(lead => {
+          const f = state.filters;
+          if (f.location !== 'all' && lead.location.toLowerCase() !== f.location) return false;
+          if (f.source !== 'all' && lead.type !== f.source) return false;
+          if (f.relevance === 'high' && !lead.relevance.toLowerCase().includes('high')) return false;
+          return true;
+        });
+        const ageInMinutes = lead => {
+          const time = lead.time.toLowerCase();
+          const value = Number.parseInt(time, 10) || 0;
+          if (time.includes('day')) return value * 1440;
+          if (time.includes('hr')) return value * 60;
+          return value;
+        };
+        return matches.sort((a, b) => $('#sortSelect').value === 'Newest first'
+          ? ageInMinutes(a) - ageInMinutes(b)
+          : Number.parseInt(b.score, 10) - Number.parseInt(a.score, 10));
+      }
+      function cardTemplate(lead) {
+        const isSaved = state.saved.some(item => item.id === lead.id);
+        const timeClass = state.activeTab === 'recent' ? 'time-badge recent' : 'time-badge';
+        return `<article class="lead-card" data-lead-id="${lead.id}">
+          <div class="lead-meta"><div class="meta-left"><span class="${timeClass}"><span class="time-dot"></span>Posted ${escapeHtml(lead.time)}</span><span class="source-tag">${escapeHtml(lead.platform)}</span></div><span class="lead-id">${lead.id}</span></div>
+          <div class="lead-title-row"><div class="source-avatar" aria-hidden="true">${svgFor(lead.icon)}</div><div><h3 class="lead-title">${escapeHtml(lead.title)}</h3><p class="lead-snippet">${escapeHtml(lead.snippet)}</p></div></div>
+          <div class="lead-footer-meta"><span class="lead-foot-item">${svgFor('community')} ${escapeHtml(lead.location)}</span><span class="relevance">● ${escapeHtml(lead.relevance)} · ${escapeHtml(lead.score)}</span></div>
+          <p class="why-match">${escapeHtml(lead.why)}</p>
+          <div class="pitch-box"><div class="pitch-head"><span class="pitch-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg> AI outreach draft</span><button class="pitch-toggle" data-action="expand" data-id="${lead.id}">Edit / view</button></div><p class="pitch-text" data-pitch>${escapeHtml(lead.pitch)}</p></div>
+          <div class="lead-actions"><div class="lead-actions-left"><button class="small-btn" data-action="copy" data-id="${lead.id}" aria-label="Copy pitch">${svgFor('public')} Copy pitch</button><button class="small-btn ${isSaved ? 'saved' : ''}" data-action="save" data-id="${lead.id}" aria-label="${isSaved ? 'Remove saved lead' : 'Save lead'}">${isSaved ? '✓ Saved' : '♡ Save'}</button></div><button class="small-btn contact" data-action="contact" data-id="${lead.id}">Contact lead <span aria-hidden="true">↗</span></button></div>
+          <button class="view-original" data-action="original" data-id="${lead.id}">View original post ↗</button>
+        </article>`;
+      }
+      function renderLeads() {
+        const list = $('#leadList');
+        const leads = filteredLeads();
+        list.innerHTML = leads.length ? leads.map(cardTemplate).join('') : `<div class="simple-panel" style="text-align:center;padding:35px 15px"><div class="empty-icon">⌕</div><strong style="font-size:12px">No leads match these filters</strong><p style="color:#98a2b3;font-size:10px;margin:6px 0 12px">Try widening your location or source filters.</p><button class="secondary-btn" id="clearInlineFilters">Clear filters</button></div>`;
+        $('#resultCount').textContent = `${leads.length ? leads.length * 5 : 0} sample matches`;
+        const heading = state.query ? `Matches for “${state.query}”` : 'Fresh opportunities';
+        $('#resultsHeading').textContent = state.activeTab === 'fresh' ? heading : `Recent opportunities`;
+        $('#tabHint').textContent = state.activeTab === 'fresh' ? 'People who have posted recently — a good time to start a conversation.' : 'Earlier conversations that may still be open to a helpful response.';
+      }
+      function toast(message) {
+        $('#toastText').textContent = message;
+        const el = $('#toast'); el.classList.add('show');
+        clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+      function openModal(id) {
+        const modal = document.getElementById(id); modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow = 'hidden';
+        const close = $('[data-close-modal]', modal); if (close) close.focus();
+      }
+      function closeModals() {
+        $$('.modal-backdrop.open').forEach(modal => { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); });
+        document.body.style.overflow = '';
+      }
+      function showInfo(title, subtitle, html) {
+        $('#infoTitle').textContent = title; $('#infoSubtitle').textContent = subtitle; $('#infoContent').innerHTML = html; openModal('infoModal');
+      }
+      function addActivity(title, detail, type='search') {
+        state.activity.unshift({title, detail, type, time:'Just now'});
+        renderActivity();
+      }
+      function updateCounts() {
+        $('#savedCount').textContent = state.saved.length;
+        $('#drawerSavedCount').textContent = state.saved.length;
+        $('#savedStat').textContent = `${state.saved.length} saved lead${state.saved.length === 1 ? '' : 's'}`;
+        $('#trialRemaining').textContent = state.remaining;
+        $('#usageNumber').textContent = state.remaining;
+        $('#usageProgress').style.width = `${Math.max(0, Math.min(100, ((15-state.remaining)/15)*100))}%`;
+        $('#searchesMade').textContent = `${state.searches} searches`;
+      }
+      function navigate(page) {
+        state.activePage = page;
+        $$('.page-section').forEach(el => el.classList.toggle('active', el.id === `${page}Page`));
+        $$('.nav-item[data-page], .mobile-nav-item[data-page]').forEach(el => {
+          const active = el.dataset.page === page; el.classList.toggle('active', active);
+          if (el.classList.contains('nav-item')) { if (active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current'); }
+        });
+        const names = {discover:'Discover',saved:'Saved Leads',activity:'Activity',settings:'Settings'};
+        $('#breadcrumbCurrent').textContent = names[page] || 'Discover';
+        if (page === 'saved') renderSaved();
+        if (page === 'activity') renderActivity();
+        if (page === 'settings') renderSettings('profile');
+        closeMobileDrawer();
+        window.scrollTo({top:0,behavior:'smooth'});
+      }
+      function renderSaved() {
+        const rows = $('#savedRows');
+        $('#savedEmpty').style.display = state.saved.length ? 'none' : 'block';
+        if (!state.saved.length) { rows.innerHTML = ''; return; }
+        rows.innerHTML = state.saved.map(lead => `<div class="saved-row"><div class="saved-main"><strong>${escapeHtml(lead.title)}</strong><span>${escapeHtml(lead.location)} · ${escapeHtml(lead.platform)} · Saved from Discover</span></div><select class="status-select" aria-label="Lead status" data-status-id="${lead.id}"><option ${state.savedStatuses[lead.id] === 'New' || !state.savedStatuses[lead.id] ? 'selected' : ''}>New</option><option ${state.savedStatuses[lead.id] === 'Contacted' ? 'selected' : ''}>Contacted</option><option ${state.savedStatuses[lead.id] === 'Replied' ? 'selected' : ''}>Replied</option><option ${state.savedStatuses[lead.id] === 'Converted' ? 'selected' : ''}>Converted</option><option ${state.savedStatuses[lead.id] === 'Archived' ? 'selected' : ''}>Archived</option></select><div class="saved-source">${lead.id}</div></div>`).join('');
+      }
+      function renderActivity() {
+        const icon = type => type === 'search' ? '⌕' : type === 'save' ? '♡' : type === 'copy' ? '▢' : '✦';
+        $('#activityList').innerHTML = state.activity.map(item => `<div class="activity-item"><div class="activity-symbol">${icon(item.type)}</div><div class="activity-body"><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.detail)}</p></div><span class="activity-time">${escapeHtml(item.time)}</span></div>`).join('');
+      }
+      const settingContent = {
+        profile: `<h2>Profile information</h2><p>Keep your workspace details up to date.</p><div class="settings-form-grid"><div class="field"><label for="profileName">Full name</label><input id="profileName" value="Alex Smith" /></div><div class="field"><label for="profileEmail">Email address</label><input id="profileEmail" type="email" value="alex@studio.co" /></div><div class="field"><label for="companyName">Business / company</label><input id="companyName" value="Studio & Co." /></div><div class="field"><label for="profileSite">Website (optional)</label><input id="profileSite" placeholder="https://yourwebsite.com" /></div></div><div class="settings-save"><button class="primary-btn" data-save-settings>Save changes</button></div>`,
+        pitch: `<h2>AI pitch preferences</h2><p>Set the voice and context used to draft personalized outreach.</p><div class="settings-form-grid"><div class="field"><label for="pitchTone">Writing tone</label><select id="pitchTone"><option>Professional and helpful</option><option>Friendly and conversational</option><option>Direct and concise</option></select></div><div class="field"><label for="pitchLanguage">Default language</label><select id="pitchLanguage"><option>English</option><option>Urdu</option><option>Use lead's language</option></select></div><div class="field full"><label for="pitchContext">What does your business offer?</label><textarea id="pitchContext" placeholder="Describe your services, ideal customers, and what makes your offer useful…"></textarea></div><div class="field full"><label for="pitchSignature">Message signature</label><input id="pitchSignature" placeholder="e.g. Alex · Studio & Co." /></div></div><div class="settings-save"><button class="primary-btn" data-save-settings>Save preferences</button></div>`,
+        search: `<h2>Search preferences</h2><p>Choose helpful defaults. You can still change these for every search.</p><div class="settings-form-grid"><div class="field"><label for="defaultLocation">Default location</label><select id="defaultLocation"><option>No default location</option><option>Lahore</option><option>Karachi</option><option>Islamabad</option></select></div><div class="field"><label for="defaultFreshness">Default freshness</label><select id="defaultFreshness"><option>Fresh leads</option><option>Recent leads</option></select></div><div class="field full"><label for="defaultSources">Preferred public sources</label><select id="defaultSources"><option>All available sources</option><option>Community posts and forums</option><option>Forums only</option></select></div></div><div class="settings-save"><button class="primary-btn" data-save-settings>Save preferences</button></div>`,
+        notifications: `<h2>Notifications</h2><p>Choose what deserves your attention.</p><div class="toggle-row"><div class="toggle-copy"><strong>Fresh lead alerts</strong><span>Get notified when high-relevance leads appear.</span></div><button class="switch on" aria-label="Toggle fresh lead alerts" aria-pressed="true"></button></div><div class="toggle-row"><div class="toggle-copy"><strong>Daily lead summary</strong><span>A short roundup of matching opportunities.</span></div><button class="switch" aria-label="Toggle daily lead summary" aria-pressed="false"></button></div><div class="toggle-row"><div class="toggle-copy"><strong>Product and billing updates</strong><span>Important account and subscription notices.</span></div><button class="switch on" aria-label="Toggle account updates" aria-pressed="true"></button></div>`,
+        privacy: `<h2>Privacy & security</h2><p>Simple controls for your account and data.</p><div class="toggle-row"><div class="toggle-copy"><strong>Personalize AI pitches</strong><span>Use your saved business context when drafting outreach.</span></div><button class="switch on" aria-label="Toggle personalized AI pitches" aria-pressed="true"></button></div><div class="toggle-row"><div class="toggle-copy"><strong>Product improvement analytics</strong><span>Share anonymous usage signals to improve the product.</span></div><button class="switch" aria-label="Toggle product analytics" aria-pressed="false"></button></div><div class="settings-save"><button class="secondary-btn" data-demo="security">Review security options</button></div>`,
+        billing: `<h2>Plan & billing</h2><p>Your current plan and usage at a glance.</p><div class="simple-panel" style="padding:14px;background:#fafbfc"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><strong style="font-size:12px">Free trial</strong><p style="margin:4px 0 0;color:#98a2b3;font-size:9px">${state.remaining} searches remaining</p></div><span class="source-tag">Active</span></div><div class="progress-track" style="margin:13px 0 0"><div class="progress-fill" style="width:${((15-state.remaining)/15)*100}%"></div></div></div><div class="settings-save"><button class="primary-btn" data-open-pricing>Compare plans</button></div>`
+      };
+      function renderSettings(tab) {
+        $$('.settings-menu button').forEach(btn => btn.classList.toggle('active', btn.dataset.setting === tab));
+        $('#settingsContent').innerHTML = settingContent[tab] || settingContent.profile;
+      }
+      function currentLead(id) {
+        const all = Object.values(leadBundles).flatMap(bundle => [...bundle.fresh, ...bundle.recent]);
+        return all.find(lead => lead.id === id) || state.saved.find(lead => lead.id === id);
+      }
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+          else {
+            const textarea = document.createElement('textarea'); textarea.value = text; textarea.style.position = 'fixed'; textarea.style.opacity = '0'; document.body.appendChild(textarea); textarea.select();
+            const ok = document.execCommand('copy'); textarea.remove(); if (!ok) throw new Error('Clipboard unavailable');
+          }
+          toast('Pitch copied to clipboard'); addActivity('Copied an AI pitch', 'A personalized outreach draft was copied.', 'copy');
+        } catch (err) { showInfo('Copy this pitch', 'Clipboard permission was not available in this preview.', `<p>${escapeHtml(text)}</p>`); }
+      }
+      function performSearch(query) {
+        const clean = query.trim();
+        if (!clean) { toast('Describe the customers you want to find first'); $('#searchInput').focus(); return; }
+        if (state.remaining <= 0) { openModal('pricingModal'); return; }
+        state.query = clean;
+        state.remaining -= 1; state.searches += 1;
+        state.activeTab = 'fresh'; state.filters = {location:'all',source:'all',relevance:'all'};
+        $('#locationFilter').value = 'all'; $('#sourceFilter').value = 'all'; $('#relevanceFilter').value = 'all';
+        $$('.tab-btn').forEach(btn => { const active = btn.dataset.tab === 'fresh'; btn.classList.toggle('active', active); btn.setAttribute('aria-selected', String(active)); });
+        updateCounts();
+        $('#loadingState').classList.add('active'); $('#leadList').style.opacity = '.38';
+        const steps = ['Finding public signals','Checking intent and relevance','Preparing outreach drafts']; let step = 0;
+        clearInterval(state.loadingTimer); $('#loadingStep').textContent = steps[0];
+        state.loadingTimer = setInterval(() => { step = (step+1)%steps.length; $('#loadingStep').textContent = steps[step]; }, 500);
+        setTimeout(() => {
+          clearInterval(state.loadingTimer); $('#loadingState').classList.remove('active'); $('#leadList').style.opacity = '1';
+          renderLeads(); addActivity('Searched for new leads', `${clean} · ${filteredLeads().length * 5} sample matches`, 'search');
+          toast('Demo results ready');
+        }, 1050);
+      }
+      function closeMobileDrawer() { $('#mobileOverlay').classList.remove('open'); $('#mobileOverlay').setAttribute('aria-hidden','true'); }
+
+      $('#searchForm').addEventListener('submit', event => { event.preventDefault(); performSearch($('#searchInput').value); });
+      $$('.sample-chip').forEach(chip => chip.addEventListener('click', () => { $('#searchInput').value = chip.dataset.query; performSearch(chip.dataset.query); }));
+      $$('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        $$('.tab-btn').forEach(item => { const active = item === btn; item.classList.toggle('active', active); item.setAttribute('aria-selected', String(active)); });
+        renderLeads();
+      }));
+      $('#filterBtn').addEventListener('click', () => { const panel = $('#filterPanel'); panel.classList.toggle('open'); $('#filterBtn').setAttribute('aria-expanded', String(panel.classList.contains('open'))); });
+      $('#applyFilters').addEventListener('click', () => {
+        state.filters = { location: $('#locationFilter').value, source: $('#sourceFilter').value, relevance: $('#relevanceFilter').value };
+        $('#filterPanel').classList.remove('open'); $('#filterBtn').setAttribute('aria-expanded','false'); renderLeads();
+        toast('Filters applied');
+      });
+      $('#resetFilters').addEventListener('click', () => { $('#locationFilter').value='all'; $('#sourceFilter').value='all'; $('#relevanceFilter').value='all'; state.filters={location:'all',source:'all',relevance:'all'}; renderLeads(); toast('Filters reset'); });
+      document.addEventListener('click', event => {
+        if (!event.target.closest('.filter-wrap')) { $('#filterPanel').classList.remove('open'); $('#filterBtn').setAttribute('aria-expanded','false'); }
+        const nav = event.target.closest('[data-page]'); if (nav) navigate(nav.dataset.page);
+        const go = event.target.closest('[data-go]'); if (go) navigate(go.dataset.go);
+        const close = event.target.closest('[data-close-modal]'); if (close) closeModals();
+        const action = event.target.closest('[data-action]');
+        if (action) {
+          const lead = currentLead(action.dataset.id); if (!lead) return;
+          if (action.dataset.action === 'copy') copyText(lead.pitch);
+          if (action.dataset.action === 'save') {
+            const index = state.saved.findIndex(item => item.id === lead.id);
+            if (index >= 0) { state.saved.splice(index,1); toast('Removed from saved leads'); }
+            else { state.saved.push({...lead}); toast('Lead saved to your shortlist'); addActivity('Saved a lead', lead.title, 'save'); }
+            updateCounts(); renderLeads(); if (state.activePage === 'saved') renderSaved();
+          }
+          if (action.dataset.action === 'expand') {
+            showInfo('Edit AI pitch', 'Personalize this draft before you reach out.', `<div class="field"><label for="editablePitch">Outreach message</label><textarea id="editablePitch" style="min-height:150px">${escapeHtml(lead.pitch)}</textarea></div><button class="primary-btn" id="saveEditedPitch">Save pitch</button>`);
+            $('#saveEditedPitch').addEventListener('click', () => { lead.pitch = $('#editablePitch').value.trim() || lead.pitch; closeModals(); renderLeads(); toast('Pitch updated in this preview'); });
+          }
+          if (action.dataset.action === 'contact') showInfo('Contact this lead', 'This is a sample lead preview.', `<p>In the live product, this action will open the original public conversation or an available public contact route.</p><div class="demo-source"><strong>${escapeHtml(lead.title)}</strong><br/>Source: ${escapeHtml(lead.platform)} · ${escapeHtml(lead.location)}<br/><br/>Demo mode: no real profile, email, or contact details are attached to this sample.</div>`);
+          if (action.dataset.action === 'original') showInfo('Original source preview', 'Illustrative source — not a live post.', `<p>This sample record is included to demonstrate how source context will appear in LeadRadar.</p><div class="demo-source"><strong>${escapeHtml(lead.title)}</strong><br/>Posted ${escapeHtml(lead.time)} · ${escapeHtml(lead.platform)}<br/>Location: ${escapeHtml(lead.location)}<br/><br/>TinyFish source URLs and verified post details will appear here after backend integration.</div>`);
+        }
+        const demo = event.target.closest('[data-demo]');
+        if (demo) showInfo(demo.dataset.demo === 'help' ? 'A quick way to get started' : 'Security options', 'A lightweight product guide.', `<p>Start with a service and location, then review the source context and match reason before contacting anyone. Save promising leads so you can track follow-ups in one place.</p><div class="demo-source">This prototype uses illustrative sample data. Real source discovery, live alerts, account security, and billing will be connected in the production application.</div>`);
+        if (event.target.closest('[data-open-pricing]')) openModal('pricingModal');
+        if (event.target.matches('[data-save-settings]')) toast('Preferences saved in this preview');
+        if (event.target.closest('[data-plan]')) { const plan = event.target.closest('[data-plan]').dataset.plan; closeModals(); toast(`${plan} plan selected — checkout is not connected`); }
+      });
+      $('#upgradeBtn').addEventListener('click', () => openModal('pricingModal'));
+      $('#seePlansBtn').addEventListener('click', () => openModal('pricingModal'));
+      $('#mobileMenuBtn').addEventListener('click', () => { $('#mobileOverlay').classList.add('open'); $('#mobileOverlay').setAttribute('aria-hidden','false'); });
+      $('#closeMobileMenu').addEventListener('click', closeMobileDrawer);
+      $('#mobileOverlay').addEventListener('click', event => { if (event.target === $('#mobileOverlay')) closeMobileDrawer(); });
+      $$('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModals(); }));
+      document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeModals(); closeMobileDrawer(); } });
+      $('#loadMoreBtn').addEventListener('click', () => toast('More live results will be loaded by the connected search service'));
+      $('#sortSelect').addEventListener('change', () => renderLeads());
+      document.addEventListener('change', event => {
+        const status = event.target.closest('[data-status-id]');
+        if (status) { state.savedStatuses[status.dataset.statusId] = status.value; toast(`Lead status updated: ${status.value}`); }
+      });
+      $('#leadList').addEventListener('click', event => { if (event.target.closest('#clearInlineFilters')) { state.filters={location:'all',source:'all',relevance:'all'}; $('#locationFilter').value='all'; $('#sourceFilter').value='all'; $('#relevanceFilter').value='all'; renderLeads(); } });
+      $('#settingsContent').addEventListener('click', event => { const toggle = event.target.closest('.switch'); if (toggle) { const active = toggle.classList.toggle('on'); toggle.setAttribute('aria-pressed', String(active)); toast(active ? 'Preference enabled' : 'Preference disabled'); } });
+      $('#settingsContent').addEventListener('click', event => { if (event.target.closest('[data-save-settings]')) toast('Preferences saved in this preview'); });
+      $$('.settings-menu button').forEach(btn => btn.addEventListener('click', () => renderSettings(btn.dataset.setting)));
+      $('#todayLabel').textContent = new Intl.DateTimeFormat('en-US', { weekday:'long', month:'short', day:'numeric' }).format(new Date());
+      renderLeads(); renderActivity(); renderSettings('profile'); updateCounts();
+    })();
+  </script>
+</body>
+</html>
