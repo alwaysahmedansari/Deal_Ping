@@ -1,4 +1,5 @@
 'use strict';
+const dpServer=require('../lib/supabase-server');
 
 /**
  * Dealping — Gemini AI Assistant (Vercel Serverless Function)
@@ -159,6 +160,11 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  try {
+    const user=await dpServer.requireUser(req);
+    const account=await dpServer.account(user.id);
+    if(account.plan==='free')return res.status(403).json({error:'AI Assistant requires an active paid plan.'});
+  } catch(error){return dpServer.sendError(res,error);}
   const apiKey = cleanString(process.env.GEMINI_API_KEY, 500);
   if (!apiKey) {
     return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });

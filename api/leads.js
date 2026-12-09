@@ -1,4 +1,5 @@
 'use strict';
+const dpServer = require('../lib/supabase-server');
 
 /**
  * Dealping — Buyer-Intent Lead Discovery API
@@ -804,7 +805,7 @@ function responseMeta({ service, location, limit, page, providers, candidatesCol
 }
 
 module.exports = async function handler(req, res) {
-  const requestId = crypto.randomUUID();
+  let requestId = crypto.randomUUID();
   const corsAllowed = applyCors(req, res);
 
   if (!corsAllowed) {
@@ -817,12 +818,28 @@ module.exports = async function handler(req, res) {
 
   let input;
   try {
-    input = validateInput(parseRequestBody(req.body));
+    const body = parseRequestBody(req.body);
+    if (body.requestId !== undefined) {
+      if (typeof body.requestId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.requestId)) throw Error('Invalid request ID.');
+      requestId = body.requestId.toLowerCase();
+    }
+    input = validateInput(body);
   } catch (error) {
     return res.status(400).json({ error: error.message, requestId });
   }
 
-  const { service, location, limit, page, filters } = input;
+  let user, reservation;
+  const { service, location, page, filters } = input;
+  let limit=input.limit;
+  try {
+    user=await dpServer.requireUser(req);
+    if(!process.env.TINYFISH_API_KEY && !process.env.GEMINI_API_KEY) return res.status(503).json({error:'No lead-search provider is configured.'});
+    reservation=await dpServer.reserve(user.id,requestId,JSON.stringify({service,location,page,filters}).slice(0,4000));
+    if(!reservation.accepted)return res.status(429).json({error:'You have used all your searches.',remaining:0});
+    if(!reservation.new)return res.status(409).json({error:'Request already reserved.'});
+    limit=Math.min(limit,reservation.lead_limit);
+  }catch(error){return dpServer.sendError(res,error);}
+  let completed=false;
   const offset = page * limit;
   const targetPoolSize = offset + limit;
   const providers = { tinyfish: 'not_configured', gemini: 'not_configured' };
@@ -879,6 +896,8 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    await dpServer.finish(user.id,reservation.search_id,'succeeded',pageLeads);
+    completed=true;
     return res.status(200).json({
       leads: pageLeads,
       meta: responseMeta({
@@ -896,5 +915,7 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     console.error(`[Dealping ${requestId}] Unexpected lead API error:`, error.message);
     return res.status(500).json({ error: 'Unexpected server error in /api/leads.', requestId });
+  } finally {
+    if(!completed)await dpServer.finish(user.id,reservation.search_id,'failed').catch(()=>{});
   }
 };
