@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');const source=fs.readFileSync(require.resolve('../app'),'utf8');
+function routing(){const ctx=vm.createContext({});const from=source.indexOf('function routeChat('),to=source.indexOf('\n/* Kinetic',from);assert.ok(from>=0);vm.runInContext(source.slice(from,to),ctx);return ctx.routeChat;}
+test('routes explicit buyer discovery to search and writing to AI',()=>{const route=routing();assert.equal(route('Find solar installation customers in Lahore',false,false,false),'search');assert.equal(route('Write a proposal for my service',false,false,false),'response');assert.equal(route('Find people who need a website',false,true,false),'response')});
+test('routes follow-up analysis to AI rather than accidental search',()=>{const route=routing();assert.equal(route('Analyze these results in detail',true,false,false),'analysis');assert.equal(route('Show only fresh opportunities',true,false,false),'filter');assert.equal(route('Find more customers like these',true,false,false),'more')});
+test('sidebar has no separate assistant destination',()=>{const s=source.slice(source.indexOf('function sbr()'),source.indexOf('function vChat()'));assert.doesNotMatch(s,/data-k="a"/)});

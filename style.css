@@ -692,3 +692,10 @@ nav button:active{transform:scale(.96)}
   background:#161619;
   box-shadow:0 10px 30px rgba(0,0,0,.45);
 }
+/* Unified composer: costs stay on their own line, controls never wrap. */
+#credit-hint{display:block;font-size:12px;line-height:1.35;padding:0 4px;overflow-wrap:anywhere}
+#cp .crow{flex-wrap:nowrap;gap:4px} #cp .crow-l,#cp .crow-r{flex-wrap:nowrap;gap:3px;min-width:0}
+#cp [data-a="th"]{white-space:nowrap;flex-shrink:0;font-size:12px;padding:6px 8px;line-height:1.2;min-width:0}
+#cp .ci{flex-shrink:0}
+@media(max-width:360px){#cp .ci{width:32px;height:32px;min-width:32px}#cp .crow-l,#cp .crow-r{gap:2px}}
+.sg .sc{min-height:112px;height:auto;grid-row:auto} .sg .sc.tall{grid-row:auto}

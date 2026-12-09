@@ -45,11 +45,11 @@ async function dpLoadConversations(id){
 function dpApplyCollections(state,rows){
   state.notes=rows.notes.map(dpCollections.notes.read);state.saved=rows.saved_leads.map(dpCollections.saved_leads.read).filter(validLead);state.tickets=rows.tickets.map(r=>({id:r.id,cat:r.category,text:r.message,ts:Date.parse(r.created_at)}));
   const conversations=rows.conversations||[], assistant=conversations.find(c=>c.kind==='assistant');
-  state.ai=assistant?.msgs||[];state.convs=conversations.filter(c=>c.kind!=='assistant').map(({row,messageRows,...c})=>c);
+  state.ai=[];state.convs=conversations.map(({row,messageRows,...c})=>({...c,msgs:c.msgs.map(m=>c.kind==='assistant'&&m.r==='a'&&!m.leads&&!m.searchContext?{...m,ai:1}:m)}));
   if(!state.convs.some(c=>c.id===state.cur))state.cur=null;
   const baseline=Object.fromEntries(Object.entries(dpCollections).map(([table,c])=>[table,new Map(rows[table].filter(r=>table!=='saved_leads'||validLead(c.read(r))).map(r=>[r[c.key],{row:r,local:dpCanonical(c.write(c.read(r)))}]))]));
   baseline.assistantId=assistant?.id||null;
-  baseline.conversations=new Map(conversations.filter(c=>c.kind!=='assistant'||c===assistant).map(c=>[c.id,{row:c.row,local:dpCanonical(dpConversationWrite(c)),messages:new Map(c.messageRows.map(r=>[r.id,{row:r,local:dpCanonical(dpMessageWrite(dpMessageRead(r),c.id))}]))}]));
+  baseline.conversations=new Map(conversations.map(c=>[c.id,{row:c.row,local:dpCanonical(dpConversationWrite(c)),messages:new Map(c.messageRows.map(r=>[r.id,{row:r,local:dpCanonical(dpMessageWrite(dpMessageRead(r),c.id))}]))}]));
   return baseline;
 }
 async function dpConfirmed(q){const result=await q.select().maybeSingle();if(result.error||!result.data)throw Error('Cloud change not confirmed (possible conflict). Local recovery copy retained.');return result.data;}
@@ -64,8 +64,8 @@ async function dpSyncRows(table,id,key,known,current,active,scope){
   }
 }
 async function dpSaveConversations(id,state,baseline,active){
-  const known=baseline.conversations;const conversations=state.convs.filter(c=>c.kind!=='assistant');
-  if(state.ai.length||baseline.assistantId){
+  const known=baseline.conversations;const conversations=[...state.convs];
+  if(state.ai?.length&&!conversations.some(c=>c.id===baseline.assistantId)){
     baseline.assistantId ||= await dpAssistantId(id);if(!active())return;
     // Keep the assistant row even when the user clears messages; no global hardcoded ID.
     conversations.push({id:baseline.assistantId,title:'AI Assistant',kind:'assistant',msgs:state.ai});

@@ -203,8 +203,8 @@ function isDiscussionUrl(value) {
     host === 'quora.com' || host.endsWith('.quora.com') ||
     host === 'x.com' || host.endsWith('.x.com') ||
     host === 'twitter.com' || host.endsWith('.twitter.com') ||
-    (host.endsWith('facebook.com') && /\/(?:groups|permalink|share|posts|questions)\b/.test(path)) ||
-    (host.endsWith('linkedin.com') && /\/(?:posts|feed|pulse)\b/.test(path)) ||
+    ((host==='facebook.com'||host.endsWith('.facebook.com')) && /\/(?:groups|permalink|share|posts|questions)\b/.test(path)) ||
+    ((host==='linkedin.com'||host.endsWith('.linkedin.com')) && /\/(?:posts|feed|pulse)\b/.test(path)) ||
     /\/(?:forum|forums|thread|threads|topic|topics|question|questions|discussion|discussions)\b/.test(path)
   );
 }
@@ -259,8 +259,8 @@ function parsePublishedDate(item) {
     item.datePublished,
     item.date_published,
     item.published,
-    item.date,
-    item.timestamp
+    item.published_date,
+    item.date // TinyFish Search publication-date field (provider reported)
   ];
 
   for (const value of possible) {
@@ -318,10 +318,10 @@ function normalizePlatform(url, suppliedPlatform) {
   }
 
   if (host.endsWith('reddit.com')) return 'Reddit';
-  if (host.endsWith('facebook.com') || host === 'fb.com') return 'Facebook Groups';
+  if ((host==='facebook.com'||host.endsWith('.facebook.com')) || host === 'fb.com') return 'Facebook Groups';
   if (host === 'x.com' || host.endsWith('.x.com') || host.endsWith('twitter.com')) return 'X';
   if (host.endsWith('quora.com')) return 'Quora';
-  if (host.endsWith('linkedin.com')) return 'LinkedIn';
+  if ((host==='linkedin.com'||host.endsWith('.linkedin.com'))) return 'LinkedIn';
   if (host.endsWith('olx.com.pk') || host.includes('classified')) return 'Classifieds';
   if (/forum|community|discussion/.test(host)) return 'Forum';
   return host;
@@ -395,6 +395,15 @@ function getCandidateText(item) {
   return { title, snippet, combined: cleanText(combined, 700) };
 }
 
+// Conservative screening: dates supplied by a search provider are not independent
+// verification. Exclude undated, stale, answer pages, and generated summaries.
+const MAX_AGE_DAYS=30;
+function directBuyerEvidence(text){
+  return /\b(?:i|we)\s+(?:(?:am|are)\s+)?(?:need|want|(?:currently\s+)?looking for|seeking|plan to hire|would like to hire)\b|\b(?:can anyone recommend|does anyone know|any recommendations for|requesting (?:a )?quote|can someone help me find)\b|\b(?:i'm|we're)\s+(?:looking for|seeking)\b/i.test(text);
+}
+function isSellerOrClosed(text){return /\b(?:i (?:personally )?charge|my (?:rates|services|clients|portfolio)|i (?:offer|provide|specialize in)|i can (?:write|design|build|install|help you)|we (?:offer|provide|specialize in)|hire me|available for hire|dm me for|contact (?:me|us)|already (?:hired|found|solved)|no longer looking|position (?:filled|closed))\b/i.test(text);}
+function matchesService(text,service){const tokens=service.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];const words=tokens.filter(x=>x.length>2&&!['the','for','and','with','need','want','who','looking','people','customers','clients','services','service','find','search','get','help','hire','buy','please'].includes(x));const content=(text.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]);const meaningful=words.length?words:tokens.filter(x=>x.length>2);return meaningful.length>0&&meaningful.filter(w=>content.some(x=>x===w||x===w+'s'||w===x+'s')).length>=Math.ceil(meaningful.length*0.6);}
+function hasLocation(text,location){if(!location||/^(global|anywhere|worldwide)$/i.test(location))return true;return text.toLowerCase().includes(location.toLowerCase().trim());}
 function normalizeLeads(rawList, service, location, options = {}) {
   if (!Array.isArray(rawList)) return [];
 
@@ -410,7 +419,7 @@ function normalizeLeads(rawList, service, location, options = {}) {
     if (!item || typeof item !== 'object') continue;
 
     const { title, snippet, combined } = getCandidateText(item);
-    if (!combined) continue;
+    if (!combined || !snippet) continue;
 
     const url = normalizeUrl(item.url || item.link || item.sourceUrl || item.source_url);
     if (!url) continue;
@@ -419,13 +428,20 @@ function normalizeLeads(rawList, service, location, options = {}) {
     if (!identity || seen.has(identity)) continue;
 
     if (groundedUrlIdentities && !groundedUrlIdentities.has(identity)) continue;
+    // Google grounding verifies a link, not the author, excerpt or timestamp.
+    // Generated Gemini candidates cannot qualify without source-level evidence.
+    if(discoveryProvider==='Gemini')continue;
+    const host=new URL(url).hostname;
+    if(host==='quora.com'||host.endsWith('.quora.com'))continue;
+    if(!isDiscussionUrl(url)||!directBuyerEvidence(snippet)||isSellerOrClosed(combined)||!matchesService(snippet,service)||!hasLocation(snippet,location))continue;
 
-    const signals = findIntentSignals(combined);
+    const signals = findIntentSignals(snippet);
     if (!signals.length) continue;
     if (isPromotional(url, combined, signals)) continue;
 
     const publishedAt = parsePublishedDate(item);
     const age = getAge(publishedAt);
+    if(!publishedAt||age.ageMin>MAX_AGE_DAYS*1440||/\b(?:[2-9]|[1-9]\d+)\s*(?:years? ago|yrs? ago|y ago|months? ago|mos? ago)\b/i.test(combined))continue;
     const platform = normalizePlatform(url, item.platform || item.source);
     const scoreInfo = scoreBuyerIntent({
       text: combined,
@@ -444,8 +460,8 @@ function normalizeLeads(rawList, service, location, options = {}) {
     if (!requestText) continue;
 
     const explicitLocation = cleanText(item.loc || item.location || item.city || '', 100);
-    const displayLocation = explicitLocation || cleanText(location, 100) || 'Global';
-    const locationVerified = Boolean(explicitLocation && combined.toLowerCase().includes(explicitLocation.toLowerCase()));
+    const displayLocation = (explicitLocation&&hasLocation(snippet,explicitLocation)?explicitLocation:cleanText(location,100)) || 'Not stated';
+    const locationVerified = false; // search excerpt is not independent location verification
     const textForId = `${title} ${requestText}`.toLowerCase();
     const id = stableId(identity, textForId);
     const level = scoreInfo.score >= 75 ? 'High' : scoreInfo.score >= 55 ? 'Medium' : 'Low';
@@ -456,7 +472,7 @@ function normalizeLeads(rawList, service, location, options = {}) {
       svc: cleanText(item.svc || service, 120),
       loc: displayLocation,
       locationVerified,
-      locationBasis: locationVerified ? 'Visible post text' : (explicitLocation ? 'Source metadata only' : (location ? 'Search area only' : 'Not provided')),
+      locationBasis: displayLocation==='Not stated'?'Not provided':'Search excerpt mentions area (unverified)',
       platform,
       ageMin: age.ageMin,
       ageLabel: age.ageLabel,
@@ -469,7 +485,7 @@ function normalizeLeads(rawList, service, location, options = {}) {
       why: buildWhy(signals, service, platform, scoreInfo),
       url,
       discoveryProvider,
-      grounding: discoveryProvider === 'Gemini' ? 'Google Search Grounding URL match' : 'Search result URL',
+      grounding: 'Search-provider excerpt and date; original post not independently verified',
       evidence: {
         buyerSignals: signals,
         scoreFactors: scoreInfo.explanations,
@@ -500,6 +516,8 @@ function deduplicateLeads(leads) {
 
 function sortLeads(leads) {
   return leads.sort((a, b) => {
+    const tier=x=>x.ageMin<=1440?0:x.ageMin<=10080?1:2;
+    if(tier(a)!==tier(b))return tier(a)-tier(b);
     if (b.intentScore !== a.intentScore) return b.intentScore - a.intentScore;
     if (a.publishedAt && b.publishedAt) return new Date(b.publishedAt) - new Date(a.publishedAt);
     if (a.publishedAt) return -1;
@@ -520,18 +538,19 @@ function buildSearchQueries(service, location, sourceFilter) {
   const domain = PLATFORM_DOMAINS[sourceFilter] || '';
   const quotedService = `"${service.replace(/["\\]/g, ' ').trim()}"`;
   const quotedLocation = location ? ` "${location.replace(/["\\]/g, ' ').trim()}"` : '';
+  const cutoff=' after:'+new Date(Date.now()-MAX_AGE_DAYS*86400000).toISOString().slice(0,10);
   const intentTerms = '("looking for" OR "need" OR "recommend" OR "anyone know" OR "quote" OR "cost" OR "hire")';
 
   if (domain) {
     return [
-      `${intentTerms} ${quotedService}${quotedLocation} site:${domain}`,
-      `${quotedService}${quotedLocation} ("looking for" OR "need a" OR "recommend" OR "how much") site:${domain}`
+      `${intentTerms} ${quotedService}${quotedLocation} site:${domain}${cutoff}`,
+      `${quotedService}${quotedLocation} ("looking for" OR "need a" OR "recommend" OR "how much") site:${domain}${cutoff}`
     ];
   }
 
   return [
-    `${intentTerms} ${quotedService}${quotedLocation} (site:reddit.com OR site:quora.com OR site:facebook.com OR site:x.com OR site:linkedin.com OR forum)`,
-    `${quotedService}${quotedLocation} ("looking for" OR "need a" OR "can anyone recommend" OR "requesting a quote") -intitle:"best company" -intitle:"top 10"`
+    `${intentTerms} ${quotedService}${quotedLocation} (site:reddit.com OR site:facebook.com OR site:x.com OR site:linkedin.com OR forum)${cutoff}`,
+    `${quotedService}${quotedLocation} ("looking for" OR "need a" OR "can anyone recommend" OR "requesting a quote") -intitle:"best company" -intitle:"top 10" -site:quora.com${cutoff}`
   ];
 }
 
@@ -765,7 +784,7 @@ function responseMeta({ service, location, limit, page, providers, candidatesCol
     ...(geminiModel ? { geminiModel } : {}),
     ...(searchSuggestions ? { googleSearchSuggestionsHtml: searchSuggestions } : {}),
     scoreMeaning: 'Heuristic buyer-intent indicator, not a purchase probability.',
-    datePolicy: 'Post age is shown only when the source provides a usable publication date.',
+    datePolicy: 'Only search-provider publication dates within 30 days are accepted; original source not independently verified.',
     locationPolicy: 'A search-area fallback is not represented as a verified post location.'
   };
 }
@@ -874,6 +893,7 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    if(!pageLeads.length){const settled=await refund();return res.status(200).json({leads:[],requestId,...(settled?{remaining:settled.balance,creditStatus:'refunded'}:{creditStatus:'pending_review'}),meta:responseMeta({service,location,limit,page,providers,candidatesCollected:allLeads.length,shown:0})});}
     // Once settlement starts, an uncertain response must not trigger a conflicting refund.
     completed=true;
     const settled=await dpServer.settleCredits(user.id,requestId,'succeeded');
