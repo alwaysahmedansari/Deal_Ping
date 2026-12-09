@@ -151,6 +151,7 @@ function extractOutputText(interaction) {
 }
 
 module.exports = async function handler(req, res) {
+  const deadline=Date.now()+55000;
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -160,19 +161,25 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  try {
-    const user=await dpServer.requireUser(req);
-    const account=await dpServer.account(user.id);
-    if(account.plan==='free')return res.status(403).json({error:'AI Assistant requires an active paid plan.'});
-  } catch(error){return dpServer.sendError(res,error);}
+  let user;
+  try {user=await dpServer.requireUser(req);} catch(error){return dpServer.sendError(res,error);}
   const apiKey = cleanString(process.env.GEMINI_API_KEY, 500);
   if (!apiKey) {
     return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
   }
 
-  let timeout;
+  let timeout, requestId, reserved=false, settlementStarted=false;
+  async function fail(status,message){
+    if(!reserved)return res.status(status).json({error:message});
+    settlementStarted=true;
+    try{const settled=await dpServer.settleCredits(user.id,requestId,'failed');return res.status(status).json({error:message,requestId,remaining:settled.balance,creditStatus:'refunded'});}
+    catch(e){console.error('[Dealping] Refund pending',requestId,e.message);return res.status(status).json({error:message+' Credit refund is pending review.',requestId,creditStatus:'pending_review'});}
+  }
   try {
     const body = parseBody(req.body);
+    requestId=body.requestId;
+    if(typeof requestId!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestId))return res.status(400).json({error:'Invalid request ID.'});
+    requestId=requestId.toLowerCase();
     const {
       system = '',
       prompt = '',
@@ -182,6 +189,10 @@ module.exports = async function handler(req, res) {
       modelTier = 'flash'
     } = body;
 
+    if(!String(prompt||'').trim()&&!String(documents||'').trim()&&!(Array.isArray(images)&&images.length))return res.status(400).json({error:'A prompt or attachment is required.'});
+    if(!['flash','pro'].includes(modelTier))return res.status(400).json({error:'Invalid model tier.'});
+    // Bound provider cost before charging.
+    if(Buffer.byteLength(JSON.stringify(body),'utf8')>4000000)return res.status(413).json({error:'Request is too large.'});
     const model = getModel(modelTier);
     const payload = {
       model,
@@ -196,8 +207,14 @@ module.exports = async function handler(req, res) {
     const systemInstruction = cleanString(system, 30000);
     if (systemInstruction) payload.system_instruction = systemInstruction;
 
+    const reservation=await dpServer.reserveCredits(user.id,requestId,modelTier==='pro'?'analysis':'response',payload);
+    if(!reservation.accepted)return res.status(429).json({error:'Insufficient AI credits.',remaining:reservation.balance});
+    if(!reservation.new)return res.status(409).json({error:'Request already reserved.',remaining:reservation.balance});
+    reserved=true;
     const controller = new AbortController();
-    timeout = setTimeout(() => controller.abort(), 45000);
+    const budget=Math.min(45000,deadline-Date.now()-12000);
+    if(budget<1000)return await fail(504,'AI processing time budget exhausted.');
+    timeout = setTimeout(() => controller.abort(), budget);
 
     const response = await fetch(GEMINI_INTERACTIONS_URL, {
       method: 'POST',
@@ -212,22 +229,26 @@ module.exports = async function handler(req, res) {
     const data = await readJsonResponse(response);
     if (!response.ok) {
       const message = data?.error?.message || data?.message || `Gemini Interactions API error (${response.status})`;
-      return res.status(response.status).json({ error: message });
+      return await fail(response.status,message);
     }
 
     const text = extractOutputText(data);
     if (!text) {
       const status = data?.status ? ` (status: ${data.status})` : '';
-      return res.status(502).json({ error: `Gemini returned no text output${status}.` });
+      return await fail(502,`Gemini returned no text output${status}.`);
     }
 
     // Keep the response shape expected by the existing Dealping frontend.
-    return res.status(200).json({ text });
+    settlementStarted=true;
+    const settled=await dpServer.settleCredits(user.id,requestId,'succeeded');
+    return res.status(200).json({ text,remaining:settled.balance });
   } catch (error) {
+    if(settlementStarted)return res.status(503).json({error:'Credit settlement could not be confirmed. Check your wallet before retrying.',requestId,creditStatus:'pending_review'});
+    if(error instanceof dpServer.ApiError&&!reserved)return dpServer.sendError(res,error);
     if (error && error.name === 'AbortError') {
-      return res.status(504).json({ error: 'Gemini request timed out. Please try again.' });
+      return await fail(504,'Gemini request timed out.');
     }
-    return res.status(500).json({ error: error.message || 'Unexpected server error in /api/gemini.' });
+    return await fail(500,'AI request failed.');
   } finally {
     if (timeout) clearTimeout(timeout);
   }

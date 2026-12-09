@@ -2,11 +2,12 @@
   "name": "dealping-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Dealping AI Lead Discovery & Outreach Serverless Backend",
+  "description": "Dealping \u2014 AI-Powered Social Listening & Web Intelligence",
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.js"
   }
 }

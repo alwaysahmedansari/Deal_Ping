@@ -1,0 +1,8 @@
+PASS: account loading error renders
+PASS: retry opens dashboard with mock session
+PASS: wallet and disabled checkout
+PASS: conversation restored in UI
+PASS: note saved to fake database
+PASS: note restored in independent browser page
+PASS: unauthenticated login screen
+PASS: no uncaught JavaScript errors in exercised flows

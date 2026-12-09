@@ -1,0 +1,232 @@
+
+> dealping-app@1.0.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: session initialization serializes three concurrent auth events and resolves after the work
+ok 1 - session initialization serializes three concurrent auth events and resolves after the work
+  ---
+  duration_ms: 17.708206
+  type: 'test'
+  ...
+# Subtest: initial session is handled once even if dpStart is called twice
+ok 2 - initial session is handled once even if dpStart is called twice
+  ---
+  duration_ms: 20.710563
+  type: 'test'
+  ...
+# Subtest: production cannot build without deliberate release approval
+ok 3 - production cannot build without deliberate release approval
+  ---
+  duration_ms: 1.095851
+  type: 'test'
+  ...
+# Subtest: staging checks every wallet table and never uses production credentials
+ok 4 - staging checks every wallet table and never uses production credentials
+  ---
+  duration_ms: 18.376087
+  type: 'test'
+  ...
+# Subtest: release fails closed if migration or server key is missing
+ok 5 - release fails closed if migration or server key is missing
+  ---
+  duration_ms: 0.402887
+  type: 'test'
+  ...
+# Subtest: messages restore oldest first, UI metadata and exact updated_at
+ok 6 - messages restore oldest first, UI metadata and exact updated_at
+  ---
+  duration_ms: 6.119237
+  type: 'test'
+  ...
+# Subtest: two users get separate assistant rows and repeated sync retains message IDs
+ok 7 - two users get separate assistant rows and repeated sync retains message IDs
+  ---
+  duration_ms: 9.815499
+  type: 'test'
+  ...
+# Subtest: conversation edit conflict does not report success or corrupt baseline
+ok 8 - conversation edit conflict does not report success or corrupt baseline
+  ---
+  duration_ms: 1.589113
+  type: 'test'
+  ...
+# Subtest: new messages sync even when conversation title unchanged
+ok 9 - new messages sync even when conversation title unchanged
+  ---
+  duration_ms: 1.465357
+  type: 'test'
+  ...
+# Subtest: deletion is acknowledged only when a row actually disappears
+ok 10 - deletion is acknowledged only when a row actually disappears
+  ---
+  duration_ms: 1.20828
+  type: 'test'
+  ...
+# Subtest: assistant history can reload and clear without a new conversation id
+ok 11 - assistant history can reload and clear without a new conversation id
+  ---
+  duration_ms: 4.989024
+  type: 'test'
+  ...
+# Subtest: profile settings write once; a stale version cannot silently overwrite remote data
+ok 12 - profile settings write once; a stale version cannot silently overwrite remote data
+  ---
+  duration_ms: 0.993737
+  type: 'test'
+  ...
+# Subtest: a failed assistant insert does not add a pseudo conversation to the UI
+ok 13 - a failed assistant insert does not add a pseudo conversation to the UI
+  ---
+  duration_ms: 1.940062
+  type: 'test'
+  ...
+# Subtest: credit wallet reads authoritative balance and immutable public cost schedule
+ok 14 - credit wallet reads authoritative balance and immutable public cost schedule
+  ---
+  duration_ms: 17.578455
+  type: 'test'
+  ...
+# Subtest: reservation binds operation and payload fingerprint to a verified user, not a client-supplied price
+ok 15 - reservation binds operation and payload fingerprint to a verified user, not a client-supplied price
+  ---
+  duration_ms: 1.50072
+  type: 'test'
+  ...
+# Subtest: reusing a request ID with a different fingerprint is rejected as conflict
+ok 16 - reusing a request ID with a different fingerprint is rejected as conflict
+  ---
+  duration_ms: 1.040728
+  type: 'test'
+  ...
+# Subtest: production public defaults and preview require a matching explicit pair
+ok 17 - production public defaults and preview require a matching explicit pair
+  ---
+  duration_ms: 1.691077
+  type: 'test'
+  ...
+# Subtest: preview cannot connect to production or expose a secret key as public
+ok 18 - preview cannot connect to production or expose a secret key as public
+  ---
+  duration_ms: 0.275435
+  type: 'test'
+  ...
+# Subtest: config endpoint serves only public configuration, with no caching
+ok 19 - config endpoint serves only public configuration, with no caching
+  ---
+  duration_ms: 0.995049
+  type: 'test'
+  ...
+# Subtest: unverified publication dates are never presented as fresh
+ok 20 - unverified publication dates are never presented as fresh
+  ---
+  duration_ms: 3.601759
+  type: 'test'
+  ...
+# Subtest: loading and failure screens render, error messages are escaped, login screen remains available
+ok 21 - loading and failure screens render, error messages are escaped, login screen remains available
+  ---
+  duration_ms: 1.054798
+  type: 'test'
+  ...
+# Subtest: credit wallet shows server balance, proposed pricing, no active checkout
+ok 22 - credit wallet shows server balance, proposed pricing, no active checkout
+  ---
+  duration_ms: 0.870451
+  type: 'test'
+  ...
+# [Dealping 8132e3ac-8ee1-4a2d-9302-58eb65ecf5a1] Gemini grounding failed: Provider returned HTTP 400
+# [Dealping 8132e3ac-8ee1-4a2d-9302-58eb65ecf5a1] Gemini grounding failed: Invalid grounding response
+# Subtest: all private endpoints reject unauthenticated requests
+ok 23 - all private endpoints reject unauthenticated requests
+  ---
+  duration_ms: 2.420465
+  type: 'test'
+  ...
+# Subtest: insufficient credits reject analysis before calling Gemini
+ok 24 - insufficient credits reject analysis before calling Gemini
+  ---
+  duration_ms: 23.740357
+  type: 'test'
+  ...
+# Subtest: search credit denial does not call either discovery provider
+ok 25 - search credit denial does not call either discovery provider
+  ---
+  duration_ms: 2.916282
+  type: 'test'
+  ...
+# Subtest: duplicate reservation stops provider calls
+ok 26 - duplicate reservation stops provider calls
+  ---
+  duration_ms: 1.192977
+  type: 'test'
+  ...
+# Subtest: Gemini provider failure refunds before returning response
+ok 27 - Gemini provider failure refunds before returning response
+  ---
+  duration_ms: 3.493952
+  type: 'test'
+  ...
+# Subtest: all failed search providers return credits
+ok 28 - all failed search providers return credits
+  ---
+  duration_ms: 2.54984
+  type: 'test'
+  ...
+# Subtest: invalid request ID rejected without a reservation
+ok 29 - invalid request ID rejected without a reservation
+  ---
+  duration_ms: 0.556639
+  type: 'test'
+  ...
+# Subtest: successful AI response is returned only after confirmed debit settlement
+ok 30 - successful AI response is returned only after confirmed debit settlement
+  ---
+  duration_ms: 0.935259
+  type: 'test'
+  ...
+# Subtest: uncertain successful settlement does not issue a conflicting refund
+ok 31 - uncertain successful settlement does not issue a conflicting refund
+  ---
+  duration_ms: 1.052435
+  type: 'test'
+  ...
+# Subtest: malformed Gemini grounding response is refunded rather than charged as an empty search
+ok 32 - malformed Gemini grounding response is refunded rather than charged as an empty search
+  ---
+  duration_ms: 3.333601
+  type: 'test'
+  ...
+# Subtest: no token is rejected without calling upstream
+ok 33 - no token is rejected without calling upstream
+  ---
+  duration_ms: 2.417771
+  type: 'test'
+  ...
+# Subtest: verified user comes from Auth service, never body
+ok 34 - verified user comes from Auth service, never body
+  ---
+  duration_ms: 22.985289
+  type: 'test'
+  ...
+# Subtest: request fingerprint is canonical across property ordering but changes with content
+ok 35 - request fingerprint is canonical across property ordering but changes with content
+  ---
+  duration_ms: 0.642708
+  type: 'test'
+  ...
+# Subtest: unavailable or invalid balance fails closed
+ok 36 - unavailable or invalid balance fails closed
+  ---
+  duration_ms: 0.802569
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 240.101451
