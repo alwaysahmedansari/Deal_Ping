@@ -119,6 +119,8 @@ const P={cb:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 
 
 /* Login / Registration / Forgot Password Screen */
 function vAuth(){
+  if(S.auth?.loading)return `<div class="au-box"><div class="au-ic" aria-hidden="true">${emblem}</div><h1 class="au-h">Loading your account…</h1><p class="mu">Please wait while we finish signing you in.</p></div>`;
+  if(S.auth?.accountError&&!S.auth?.loggedIn)return `<div class="au-box"><div class="au-ic" aria-hidden="true">${emblem}</div><h1 class="au-h">Account loading failed</h1><p class="mu">${esc(S.auth.accountError)}</p><button type="button" class="au-sub" data-a="retry_account">Retry</button><button type="button" class="au-lnk" data-a="auth_mode" data-m="login" style="margin-top:12px">Back to log in</button></div>`;
   if(authView==="recovery")return `<div class="au-box"><h1 class="au-h">Choose a new password</h1><form class="au-fm" id="au-form"><input class="au-in" data-af="pass" type="password" aria-label="New password" autocomplete="new-password" minlength="8" required><button class="au-sub">Update password</button></form></div>`;
   const googleIcon=`<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24z"/><path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.83l4.01 3.14c.98-2.95 3.73-5.22 6.98-5.22z"/></svg>`;
   const emblem=`<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6l15 8.5v17L24 40 9 31.5v-17z"/><path d="M24 23l15-8.5M24 23v17M24 23L9 14.5"/><circle cx="24" cy="14.5" r="2.2" fill="currentColor"/></svg>`;
@@ -506,6 +508,7 @@ const cls=()=>$("#md").classList.remove("on");
 
 document.addEventListener("click",async e=>{if(e.target.id=="md")return cls();const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
 if(a=="auth_mode"){authView=b.dataset.m;rd()}
+if(a=="retry_account"){S.auth.accountError=null;S.auth.loading=true;rd();dpSession("SIGNED_IN",{user:{id:dpUser}}).catch(()=>{});}
 else if(a=="toggle_pwd"){showPwd=!showPwd;rd();const p=$('[data-af="pass"]');if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length)}}
 else if(a=="terms_modal")showTermsModal();
 else if(a=="accept_terms"){authForm.agree=true;cls();rd()}
