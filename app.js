@@ -1,0 +1,560 @@
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* Production API configuration (connects to your backend endpoints; never store API keys in frontend files) */
+const API_CONFIG={
+  leadsEndpoint:"/api/leads",
+  aiEndpoint:"/api/gemini",
+  supportEndpoint:"/api/support"
+};
+
+const KEY="dealping.v1",ST=["New","Contacted","Replied","Converted","Archived"];
+const PL={
+  free:{n:"Free",s:15,l:5},
+  starter:{n:"Starter",s:50,l:10,p:"$9 / month · Rs. 1,500",f:["50 searches / month","10 leads / search"]},
+  pro:{n:"Pro",s:200,l:20,p:"$19 / month · Rs. 3,500",f:["200 searches / month","20 leads / search","Live alerts"]},
+  unlimited:{n:"Unlimited",s:1e9,l:30,p:"$39 / month · Rs. 7,500",f:["Unlimited searches (fair usage)","30 leads / search","Auto-copy pitch"]}
+};
+const D={
+  auth:{loggedIn:false,provider:"",token:""},
+  convs:[],
+  saved:[],
+  cur:null,
+  sub:{plan:"free",left:15},
+  p:{name:"",email:"",info:"",lang:"English",tone:"Friendly",len:"Short",biz:"",desc:"",sig:"",time:"any",loc:"",src:"Any",rel:"0",n_new:true,n_fresh:false,n_daily:false,n_mail:true,hist:true,mode:"system"},
+  notes:[],
+  ai:[],
+  tickets:[]
+};
+let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+S={...D,...S};S.auth={...D.auth,...(S.auth||{})};S.p={...D.p,...S.p};S.sub={...D.sub,...S.sub};S.tickets=S.tickets||[];
+const sv=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.p.hist?S:{...S,convs:[],cur:null}))}catch(e){}};
+let v="d",busy=false,sq="",hq="",arm="",authView="login",showPwd=false;
+const authForm={name:"",email:"",pass:"",agree:false};
+let supCat="Suggestion",supText="",supImg=null;
+const toast=m=>{const t=$("#ts");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)};
+const cur=()=>S.convs.find(c=>c.id===S.cur);
+const ago=m=>m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago";
+const fr=m=>m<=120?"Fresh":m<=2880?"Recent":"Older";
+const find=id=>S.saved.find(l=>l.id===id)||S.convs.flatMap(c=>c.msgs.flatMap(m=>m.leads||[])).find(l=>l.id===id);
+const each=(id,f)=>{S.saved.concat(S.convs.flatMap(c=>c.msgs.flatMap(m=>m.leads||[]))).filter(l=>l.id===id).forEach(f)};
+async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(_){}x.remove()}toast(m||"Message copied")}
+
+/* Compress screenshot before preview/upload */
+function shrinkImg(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const w=Math.min(720,img.width),h=Math.round(img.height*(w/img.width)),cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(cv.toDataURL("image/jpeg",.72))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
+
+/* Live Lead Search Provider (TinyFish Backend Integration) */
+const TinyFishProvider={
+  async search({svc,loc,n,page,filters}){
+    const res=await fetch(API_CONFIG.leadsEndpoint,{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        ...(S.auth.token?{"Authorization":"Bearer "+S.auth.token}:{})
+      },
+      body:JSON.stringify({svc,loc,limit:n,page,filters})
+    });
+    if(!res.ok){
+      const err=await res.json().catch(()=>({}));
+      throw new Error(err.error||`Lead search endpoint returned ${res.status}`);
+    }
+    const data=await res.json();
+    return Array.isArray(data.leads)?data.leads:[];
+  }
+};
+let provider=TinyFishProvider;
+
+function parse(t){const r=/ in ([a-z][a-z ]*?)\s*[.?!]?$/i,loc=(t.match(r)||[])[1]||"";const s=t.replace(r,"").replace(/^(please\s+)?(find|show|search for|look for|get me|discover)\s+/i,"").replace(/ (customers?|clients?|people|businesses|companies|opportunities|leads) /gi,"").replace(/ (that|who|which)?\s*(are\s+)?(looking for|searching for|needs?|want) /gi,"").replace(/\s+/g," ").trim();return{svc:s||t.trim(),loc:loc.trim()}}
+function pitch(l){if(l.pitch)return l.pitch;const p=S.p,b=p.biz||"[your business]",sg=p.sig||p.name||"[your name]";
+let t=`${{Professional:"Hello,",Friendly:"Hi there!",Direct:"Hi,"}[p.tone]} I saw your post asking about ${l.svc}${l.loc?" in "+l.loc:""}.`;
+if(p.len!=="Short")t+=` I’m with ${b}. ${p.desc||"[describe what you offer]"}`;
+if(p.len==="Detailed")t+=" I can share pricing, timelines and examples of past work, and tailor a quote to your budget.";
+t+={Professional:" Would you be open to a short call this week?",Friendly:" Happy to chat if that helps!",Direct:" Want a quote?"}[p.tone];
+return t+(p.len==="Short"?" ":"
+
+")+sg}
+
+const ans=(c,t,leads,x)=>c.msgs.push({r:"a",t,leads:leads||[],...x});
+function show(c,pre){const f=c.f,L=c.pool.filter(l=>(!f.loc||l.loc.toLowerCase().includes(f.loc.toLowerCase()))&&(f.time==="any"||l.ageMin<=(f.time==="fresh"?120:2880))&&l.rel>=f.rel&&(f.src==="Any"||l.platform===f.src)),nf=L.filter(l=>l.ageMin<=120).length;
+const fl=[f.loc,f.time!=="any"&&f.time,f.rel>0&&f.rel+"%+",f.src!=="Any"&&f.src].filter(Boolean);
+ans(c,L.length?`${pre?pre+" ":""}Found ${L.length} ${L.length==1?"opportunity":"opportunities"} for “${c.q.svc}”${c.q.loc?" in "+c.q.loc:""}. ${nf} posted in the last 2 hours.`:"No leads match these filters. Say “show all” to clear them.",L,{fl})}
+
+async function run(c,page){
+  if(S.sub.left<=0)return ans(c,"You have used all your searches. Choose a plan to keep searching.",[],{plan:1});
+  busy=true;c.msgs.push({r:"a",pend:1});rd();
+  try{
+    const L=await provider.search({svc:c.q.svc,loc:c.q.loc,n:PL[S.sub.plan].l,page,filters:c.f});
+    S.sub.left--;
+    c.pool=L;
+    c.msgs.pop();
+    if(L.length)show(c);
+    else ans(c,"No public requests found. Try describing the service or place more broadly.");
+  }catch(e){
+    c.msgs.pop();
+    ans(c,"Search failed: "+e.message+". Make sure your TinyFish backend endpoint is connected.",[],{err:1});
+  }
+  busy=false;
+}
+
+async function send(text){text=(text||"").trim();if((!text&&!att.length)||busy)return;let c=cur();
+if(!c){c={id:"c"+Date.now(),title:text.slice(0,48),ts:Date.now(),msgs:[],pool:[],page:0,q:null,f:{}};S.convs.unshift(c);S.cur=c.id}
+const T=text.toLowerCase(),has=c.pool.length>0;let m;c.msgs.push({r:"u",t:text,att:att.map(a=>a.name)});v="d";rd();if(att.length||!isLead(T,has)){await ask(c,text);sv();rd();return}
+if(has&&/ (shorter|brief) /.test(T)){S.p.len="Short";ans(c,"Done. Outreach messages are now short. Open “Suggested message” on any lead to see it.")}
+else if(has&&/ (longer|detailed) /.test(T)){S.p.len="Detailed";ans(c,"Done. Outreach messages are now detailed.")}
+else if(has&&(m=T.match(/ (professional|friendly|direct) /))){S.p.tone=m[1][0].toUpperCase()+m[1].slice(1);ans(c,"Done. Outreach tone is now "+m[1]+".")}
+else if(/different service|something else|new search/.test(T))ans(c,"Sure. What service or type of customer should I search for next?");
+else if(has&&/show all|reset|clear filters/.test(T)){c.f={time:"any",loc:"",rel:0,src:"Any"};show(c,"Filters cleared.")}
+else if(has&&/highly relevant|most relevant/.test(T)){c.f.rel=85;show(c)}
+else if(has&&/fresh|latest/.test(T)){c.f.time="fresh";show(c)}
+else if(has&&/recent|today/.test(T)){c.f.time="recent";show(c)}
+else if(has&&(m=T.match(/ (?:only|just)\s+([a-z ]+?)(?:\s+(?:results|leads))?[.?!]?$/))){c.f.loc=m[1].trim();show(c)}
+else if(has&&/ more |like these/.test(T)){c.page++;await run(c,c.page)}
+else if(T.length<4)ans(c,"Tell me a bit more: what service do you offer, and who needs it?");
+else{c.q=parse(text);c.page=0;c.f={time:S.p.time,loc:c.q.loc?"":S.p.loc,rel:+S.p.rel,src:S.p.src};await run(c,0)}
+sv();rd()}
+
+const EX=["Find solar installation customers in Lahore","Find businesses looking for website designers","Find people searching for wedding catering","Find companies that need SEO services","Write a proposal for my service","Draft a follow-up email"];
+function card(l){const sd=S.saved.some(x=>x.id===l.id),k=fr(l.ageMin);return`<div class="card"><div class="row"><span class="b${k=="Fresh"?" fr":""}">${k}</span><span class="b">${esc(l.platform)}</span><span class="mu">${ago(l.ageMin)}, ${esc(l.loc)}</span><span class="b" style="margin-left:auto">${l.rel}% match</span></div><p>${esc(l.req)}</p><p class="mu"><b>Why it matches:</b> ${esc(l.why)}</p><details><summary class="mu">Suggested message</summary><p style="white-space:pre-wrap;font-size:14px">${esc(pitch(l))}</p></details><div class="row" style="margin-top:8px"><button class="btn" data-a="det" data-id="${l.id}">View details</button><button class="btn" data-a="cp" data-id="${l.id}">Copy message</button><button class="btn" data-a="sv" data-id="${l.id}">${sd?"Saved ✓":"Save lead"}</button>${l.url?`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">Open source</a>`:""}</div></div>`}
+const IC=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const P={cb:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>',m:'<path d="M4 7h16M4 12h16M4 17h10"/>',n:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',a:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',d:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',s:'<path d="M6 4h12v17l-6-4-6 4z"/>',h:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',g:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',p:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 11h18"/>',u:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'};
+
+/* Login / Registration / Forgot Password Screen */
+function vAuth(){
+  const googleIcon=`<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24z"/><path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.83l4.01 3.14c.98-2.95 3.73-5.22 6.98-5.22z"/></svg>`;
+  const emblem=`<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6l15 8.5v17L24 40 9 31.5v-17z"/><path d="M24 23l15-8.5M24 23v17M24 23L9 14.5"/><circle cx="24" cy="14.5" r="2.2" fill="currentColor"/></svg>`;
+  const eyeOpen=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const eyeOff=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+  const isReg=authView=="register",isForgot=authView=="forgot";
+  const heading=isForgot?"Reset your password.":isReg?"Create your account.":"Your next customer is here.";
+
+  return`
+    <div class="au-bg" aria-hidden="true">
+      <div class="au-glow"></div>
+      <div class="au-arc"></div>
+    </div>
+    <div class="au-box">
+      <div class="au-ic" aria-hidden="true">${emblem}</div>
+      <h1 class="au-h">${heading}</h1>
+      ${isForgot?"":`
+        <button type="button" class="au-gg" data-a="auth_google">${googleIcon}<span>Continue with Google</span></button>
+        <div class="au-div">or</div>
+      `}
+      <form class="au-fm" id="au-form" novalidate>
+        ${isReg?`<input class="au-in" data-af="name" type="text" placeholder="Full name" value="${esc(authForm.name)}" autocomplete="name">`:""}
+        <input class="au-in" data-af="email" type="email" placeholder="Email address" value="${esc(authForm.email)}" autocomplete="email" required>
+        ${isForgot?"":`
+          <div class="au-pw">
+            <input class="au-in" data-af="pass" type="${showPwd?"text":"password"}" placeholder="Password" value="${esc(authForm.pass)}" autocomplete="${isReg?"new-password":"current-password"}" required>
+            <button type="button" class="au-eye" data-a="toggle_pwd" aria-label="${showPwd?"Hide password":"Show password"}" title="${showPwd?"Hide password":"Show password"}">${showPwd?eyeOff:eyeOpen}</button>
+          </div>
+          ${isReg?"":`<div class="au-row"><button type="button" class="au-fg" data-a="auth_mode" data-m="forgot">Forgot password?</button></div>`}
+          <label class="au-chk">
+            <input type="checkbox" data-af="agree"${authForm.agree?" checked":""}>
+            <span>I agree to the <button type="button" class="au-lnk" data-a="terms_modal">Terms &amp; Conditions</button></span>
+          </label>
+        `}
+        <button type="submit" class="au-sub">${isForgot?"Send reset link":isReg?"Create account":"Log in"}</button>
+      </form>
+      <div class="au-ft">
+        ${isForgot?`Remembered your password? <button type="button" class="au-lnk" data-a="auth_mode" data-m="login">Back to log in</button>`:isReg?`Already have an account? <button type="button" class="au-lnk" data-a="auth_mode" data-m="login">Log in</button>`:`Don't have an account yet? <button type="button" class="au-lnk" data-a="auth_mode" data-m="register">Create account</button>`}
+      </div>
+    </div>
+  `;
+}
+
+function showTermsModal(){
+  $("#md").innerHTML=`<div class="sh"><i class="gr"></i><b>Terms &amp; Conditions</b><p class="mu">Last updated: December 2026</p><p>1. <b>Service Use:</b> Dealping helps businesses discover public customer intent and draft outreach messages responsibly.</p><p>2. <b>Fair Outreach:</b> You agree not to use generated leads or messages for spam, harassment, or unsolicited bulk messaging.</p><p>3. <b>Account &amp; Privacy:</b> Your saved leads, notes, preferences, and conversations remain private and under your control.</p><button type="button" class="btn pri" style="width:100%;margin-top:10px" data-a="accept_terms">Agree &amp; Continue</button></div>`;
+  $("#md").classList.add("on");
+}
+
+function completeLogin(provider,email,name){
+  S.auth={loggedIn:true,provider,token:S.auth.token||""};
+  if(name)S.p.name=name;
+  else if(!S.p.name&&email)S.p.name=email.split("@")[0].replace(/[._-]+/g," ").replace(/ \w/g,c=>c.toUpperCase());
+  if(email)S.p.email=email;
+  authForm.pass="";
+  showPwd=false;
+  v="d";
+  sv();
+  rd();
+}
+
+/* Help & Support Screen */
+function vU(){
+  const cats=[
+    ["Suggestion","Suggestion",'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.2 1.3 1.3 2.1h4.4c.1-.8.6-1.6 1.3-2.1A6 6 0 0 0 12 3z"/>'],
+    ["Problem / Issue","Your Issue",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'],
+    ["Bug Report","Bug Report",'<path d="M8 9h8v6a4 4 0 0 1-8 0V9z"/><path d="M10 9V7a2 2 0 0 1 4 0v2M5 11h3M16 11h3M5 15h3M16 15h3M6 7l2 2M18 7l-2 2"/>']
+  ];
+  const ph={
+    "Suggestion":"Share an idea or feature that would make Dealping better for you…",
+    "Problem / Issue":"Describe the issue you are facing so our team can assist you…",
+    "Bug Report":"Tell us what went wrong and what steps led to the bug…"
+  }[supCat];
+
+  const list=S.tickets.length?`<div class="sec" style="margin-top:18px"><b>Your submitted reports (${S.tickets.length})</b></div>`+S.tickets.map(t=>`
+    <div class="card">
+      <div class="row">
+        <span class="b ${t.cat=="Bug Report"?"fr":t.cat=="Suggestion"?"lm":"lv"}">${esc(t.cat)}</span>
+        <span class="mu">${new Date(t.ts).toLocaleDateString()}</span>
+        <span class="b" style="margin-left:auto">Received</span>
+      </div>
+      <p style="white-space:pre-wrap;margin-top:8px">${esc(t.text)}</p>
+      ${t.img?`<img class="sp-th" src="${t.img}" alt="Attached screenshot">`:""}
+    </div>`).join(""):"";
+
+  return`
+    <div class="card">
+      <b>We’re here to help</b>
+      <p class="mu">You can send us a <b>feature suggestion</b>, share <b>any problem you’re facing</b>, or <b>report a bug</b>—all in one place. Attach a screenshot if it helps explain better.</p>
+      <div class="sp-pills">
+        ${cats.map(([k,lbl,ic])=>`<button type="button" class="sp-pill${supCat==k?" on":""}" data-a="sp_cat" data-c="${k}">${IC(ic)}<span>${lbl}</span></button>`).join("")}
+      </div>
+      <textarea rows="4" data-a="supt" placeholder="${ph}">${esc(supText)}</textarea>
+      ${supImg?`
+        <div class="sp-prev">
+          <img src="${supImg.data}" alt="Screenshot preview">
+          <div style="min-width:0">
+            <b style="font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(supImg.name)}</b>
+            <span class="mu">Screenshot attached</span>
+          </div>
+          <button type="button" class="sp-x" data-a="sp_rm_img" aria-label="Remove screenshot">✕</button>
+        </div>
+      `:`
+        <button type="button" class="sp-drop" data-a="sp_pick">
+          ${IC('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>')}
+          <span>Attach a screenshot (optional)</span>
+        </button>
+      `}
+      <input type="file" id="sp-fi" accept="image/*" hidden>
+      <button type="button" class="btn pri" style="width:100%;padding:12px" data-a="sp_send">Send ${supCat.toLowerCase()}</button>
+    </div>
+    ${list}
+  `;
+}
+
+function vHome(){const pl=PL[S.sub.plan],inf=S.sub.plan=="unlimited",last=S.convs.find(c=>c.pool&&c.pool.length),nf=last?last.pool.filter(l=>l.ageMin<=120).length:0,pct=inf?100:Math.max(0,S.sub.left/pl.s*100);
+const hero=`<div class="hero"><span class="b lm">${last?"LATEST SEARCH":"READY TO SEARCH"}</span><h2>${last?esc(last.q.svc)+(last.q.loc?" in "+esc(last.q.loc):""):"Find people who need what you sell"}</h2><p class="hm">${last?last.pool.length+" leads found, "+nf+" fresh":"Ask anything or describe the customers you want."}</p><div class="bar"><i style="width:${pct}%"></i></div><p class="hm">Searches left</p><p class="hv">${inf?"Unlimited":S.sub.left+" of "+pl.s}</p></div>`;
+const qa=`<div class="qs">${[["s","Saved"],["h","History"],["p","Plans"],["g","Settings"]].map(([k,l])=>`<button class="qa" data-a="go" data-k="${k}"><span>${IC(P[k])}</span>${l}</button>`).join("")}</div>`;
+const rc=S.convs.length?`<div class="sec"><b>Recent searches</b><button class="lnk" data-a="go" data-k="h">See all</button></div>`+S.convs.slice(0,3).map(c=>{const n=(c.pool||[]).filter(l=>l.ageMin<=120).length;return`<button class="rw" data-a="op" data-id="${c.id}"><span>${esc(c.title)}<small>${(c.pool||[]).length} leads, ${new Date(c.ts).toLocaleDateString()}</small></span><span class="b ${n?"lm":"lv"}">${n?n+" FRESH":"NO FRESH"}</span></button>`}).join(""):"";
+return hero+rc+`<div class="sec"><b>Try asking</b></div><div class="row">${EX.map(e=>`<button class="btn" data-a="ex" data-t="${esc(e)}">${esc(e)}</button>`).join("")}</div>`}
+function vD(){const c=cur();if(!c||!c.msgs.length)return vHome2();return vChat()}
+
+/* Dual-engine chat router: Lead discovery routes to TinyFishProvider; general AI queries route to Gemini backend */
+let LEADS_ON=false,THINK=false,DK=null,LS=false;
+$("#cp").innerHTML=`<div class="cmp"><div id="ch"></div><textarea id="qi" rows="1" placeholder="Ask or find customers…"></textarea><div class="crow"><button type="button" class="ci" data-a="pp" aria-label="Upload a photo or document">${IC('<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>')}</button><button type="button" class="ci" data-a="pc" aria-label="Camera">${IC('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}</button><button type="button" class="ci" id="mic" data-a="mic" aria-label="Voice input" hidden>${IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button><button class="ci go" aria-label="Send">${IC('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button></div><input type="file" id="fi" multiple hidden></div>`;
+const syncTypingState=()=>{const q=$("#qi");document.documentElement.classList.toggle("typing",Boolean(q&&q.value.length>0))};
+const grow=()=>{const q=$("#qi");q.style.height="auto";q.style.height=Math.min(q.scrollHeight,120)+"px"};
+$("#qi").addEventListener("input",()=>{grow();syncTypingState()});
+$("#qi").addEventListener("keydown",e=>{if(e.key=="Enter"&&!e.shiftKey&&matchMedia("(hover:hover)").matches){e.preventDefault();$("#cp").requestSubmit()}});
+
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRec){
+  const rec=new SpeechRec();
+  rec.continuous=false;
+  rec.interimResults=false;
+  $("#mic").hidden=false;
+  rec.onresult=e=>{
+    const text=Array.from(e.results).map(r=>r[0].transcript).join(" ");
+    const q=$("#qi");q.value=(q.value+" "+text).trim();grow();syncTypingState();
+  };
+  rec.onstart=()=>{LS=true;$("#mic").classList.add("on")};
+  rec.onend=()=>{LS=false;$("#mic").classList.remove("on")};
+  rec.onerror=()=>{LS=false;$("#mic").classList.remove("on");toast("Voice input isn’t available")};
+  DK={start:async()=>rec.start(),stop:()=>rec.stop()};
+}
+
+const chips=()=>{const e=$("#ch");if(e)e.innerHTML=att.map((a,i)=>`<span class="b">${esc(a.name)} <button type="button" class="lnk" data-a="ar" data-i="${i}" aria-label="Remove">✕</button></span>`).join("")};
+const isLead=(T,has)=>LEADS_ON||/ (find|search|look for|looking for|discover|get me|show me) [^.?!]* (customers?|clients?|leads?|buyers?|prospects?|people|businesses|companies|opportunities) /.test(T)||(has&&T.length<60&&/ (only|just|fresh|latest|recent|highly relevant|most relevant|show all|clear filters|more|like these|shorter|longer|brief|detailed|professional|friendly|direct) /.test(T));
+const aiMsg=(m,i)=>`<div class="aib${m.err?" wn":""}"><div ${m.pend?'id="pa"':""}>${m.t?md(m.t):m.pend&&!busy?"Interrupted. Ask again.":"Thinking…"}</div>${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}${m.pend||m.err?"":`<div class="ar">${[["mc","Copy",'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'],["ms","Save to Notes",P.s],["mw","Download as Word file",'<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>']].map(([a,l,p])=>`<button data-a="${a}" data-i="${i}" aria-label="${l}" title="${l}">${IC(p)}</button>`).join("")}</div>`}</div>`;
+function shs(){$("#md").innerHTML=`<div class="sh"><i class="gr"></i><div class="tiles">${[["pc","Camera",'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],["pp","Photo",'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>'],["pd","Document",'<path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>']].map(([k,l,p])=>`<button class="tile" data-a="${k}">${IC(p)}${l}</button>`).join("")}</div></div>`;$("#md").classList.add("on")}
+
+function blobToBase64(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res({name:file.name,mimeType:file.type||"image/jpeg",data:String(r.result).split(",")[1]||""});
+    r.onerror=rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function callGemini({prompt,history,docs,imgFiles}){
+  const images=await Promise.all((imgFiles||[]).map(blobToBase64));
+  const res=await fetch(API_CONFIG.aiEndpoint,{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      ...(S.auth.token?{"Authorization":"Bearer "+S.auth.token}:{})
+    },
+    body:JSON.stringify({
+      system:SYS(),
+      prompt,
+      history,
+      documents:docs,
+      images,
+      modelTier:THINK?"pro":"flash",
+      lang:S.p.lang
+    })
+  });
+  if(!res.ok){
+    const err=await res.json().catch(()=>({}));
+    throw new Error(err.error||`Gemini endpoint returned ${res.status}`);
+  }
+  const data=await res.json();
+  return data.text||"";
+}
+
+async function ask(c,text){
+  if(!prem()){
+    att=[];
+    c.msgs.push({r:"a",ai:1,err:1,plan:1,t:"General AI chat and photo or document questions are available on paid plans. Start a 7-day free trial to unlock them."});
+    return;
+  }
+  const bot={r:"a",t:"",pend:1,ai:1};
+  const docs=att.filter(a=>a.kind=="doc").map(a=>`--- Attached document: ${a.name} ---
+${a.text}`).join("
+
+");
+  const imgs=att.filter(a=>a.kind=="img").map(a=>a.blob);
+  att=[];
+  c.msgs.push(bot);
+  busy=true;
+  rd();
+  try{
+    const hist=c.msgs.filter(m=>m.t&&!m.err&&!m.pend&&(m.r=="u"||m.ai)).slice(-13,-1).map(m=>({role:m.r=="u"?"user":"model",text:m.t}));
+    bot.t=await callGemini({
+      prompt:text||"Please look at the attachments.",
+      history:hist,
+      docs,
+      imgFiles:imgs
+    });
+  }catch(e){
+    bot.err=1;
+    bot.t="AI request failed: "+e.message+". Make sure your Gemini backend endpoint is connected.";
+  }
+  delete bot.pend;
+  busy=false;
+}
+
+let att=[],aiBusy=false,nq="",NE=null;const prem=()=>S.sub.plan!="free";
+const isDark=()=>S.p.mode=="dark"||(S.p.mode=="system"&&matchMedia("(prefers-color-scheme:dark)").matches);
+let driftTimer=null,lastFrame=0;
+function paintCalmColors(now){
+  if(!document.documentElement.classList.contains("typing")&&now-lastFrame>65){
+    lastFrame=now;
+    const r=document.documentElement,dk=isDark();
+    const h=238+Math.sin(now/7000)*38;
+    if(dk){
+      r.style.setProperty("--gp",`hsl(${h.toFixed(1)},56%,36%)`);
+      r.style.setProperty("--gb",`hsl(${(h-18).toFixed(1)},58%,34%)`);
+      r.style.setProperty("--lv",`hsl(${(h+12).toFixed(1)},85%,84%)`);
+      r.style.setProperty("--lm",`hsl(${(h-28).toFixed(1)},78%,74%)`);
+      r.style.setProperty("--dot",`hsl(${(h+8).toFixed(1)},82%,72%)`);
+    }else{
+      r.style.setProperty("--gp",`hsl(${h.toFixed(1)},78%,89%)`);
+      r.style.setProperty("--gb",`hsl(${(h-18).toFixed(1)},76%,88%)`);
+      r.style.setProperty("--lv",`hsl(${(h+12).toFixed(1)},74%,85%)`);
+      r.style.setProperty("--lm",`hsl(${(h-28).toFixed(1)},72%,80%)`);
+      r.style.setProperty("--dot",`hsl(${(h+8).toFixed(1)},72%,56%)`);
+    }
+  }
+  driftTimer=requestAnimationFrame(paintCalmColors);
+}
+function applyTheme(){
+  const r=document.documentElement,p=S.p;
+  if(p.mode=="light"||p.mode=="dark")r.dataset.theme=p.mode;else delete r.dataset.theme;
+  cancelAnimationFrame(driftTimer);
+  lastFrame=0;
+  driftTimer=requestAnimationFrame(paintCalmColors);
+}
+applyTheme();
+function thm(){
+  const m=S.p.mode,opts=[["light","Light","lt"],["dark","Dark","dk"],["system","System","sy"]];
+  return`<div class="card"><b>Theme</b><p class="mu">Switch between Light, Dark, or match your system.</p><div class="thg">${opts.map(([k,l,c])=>`<button type="button" class="thc${m==k?" on":""}" data-a="tm" data-k="${k}"><span class="thp ${c}"><i></i><b></b></span><span>${l}</span></button>`).join("")}</div></div>`;
+}
+const md=t=>"<p>"+esc(t).replace(/^### (.*)$/gm,"<h4>$1</h4>").replace(/^#{1,2} (.*)$/gm,"<h3>$1</h3>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^[-*] (.*)$/gm,"<li>$1</li>").replace(/(<li>.*<\/li>
+?)+/g,m=>"<ul>"+m+"</ul>").replace(/
+{2,}/g,"</p><p>").replace(/
+/g,"<br>")+"</p>";
+const ttl=t=>(String(t).split("
+").find(x=>x.trim())||"document").replace(/[#*`\/:?"<>|]/g,"").trim().slice(0,40)||"document";
+function dl(n,t,ty){
+  try{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([t],{type:ty||"text/plain"}));
+    a.download=n;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},200);
+    toast("Download ready");
+  }catch(e){
+    toast("Download failed");
+  }
+}
+const SYS=()=>`You are the AI assistant inside Dealping, a lead discovery app. Help with anything a business needs: lead research, outreach messages, writing and editing, summaries, analysis, translation, planning, proposals, contracts, CSV tables and code. You can read attached images and documents. Write documents in Markdown. Preferred draft language: ${S.p.lang||"English"}. The user’s business: ${S.p.biz||"not set"}. What they offer: ${S.p.desc||"not set"}. Reply in the language the user writes in unless a specific draft language is requested.`;
+
+async function askAI(text){
+  text=(text||"").trim();
+  if(!(text||att.length)||aiBusy)return;
+  const names=att.map(a=>a.name);
+  const docs=att.filter(a=>a.kind=="doc").map(a=>`--- Attached document: ${a.name} ---
+${a.text}`).join("
+
+");
+  const imgs=att.filter(a=>a.kind=="img").map(a=>a.blob);
+  S.ai.push({r:"u",t:text||"(see attachments)",att:names});
+  att=[];
+  const bot={r:"a",t:"",pend:1};
+  S.ai.push(bot);
+  aiBusy=true;
+  rd();
+  try{
+    const hist=S.ai.slice(-14,-2).filter(m=>!m.err&&m.t).map(m=>({role:m.r=="u"?"user":"model",text:m.t}));
+    bot.t=await callGemini({
+      prompt:text||"Please look at the attachments.",
+      history:hist,
+      docs,
+      imgFiles:imgs
+    });
+  }catch(e){
+    bot.err=1;
+    bot.t="AI request failed: "+e.message+". Make sure your Gemini backend endpoint is connected.";
+  }
+  delete bot.pend;
+  aiBusy=false;
+  S.ai=S.ai.slice(-40);
+  sv();
+  rd();
+}
+
+function vA(){if(!prem())return`<div class="card"><b>AI Assistant is a premium feature</b><p class="mu">Ask questions, attach images and documents, and get documents written for you. Start a 7-day free trial to unlock it.</p><button class="btn pri" data-a="pl" data-k="pro">Start 7-day free trial</button></div>`;
+const it=S.ai.map((m,i)=>m.r=="u"?`<div class="u">${esc(m.t)}${m.att&&m.att.length?`<div style="font-size:12px;opacity:.75">${m.att.map(esc).join(", ")}</div>`:""}</div>`:m.pend&&!aiBusy?"":`<div class="aib${m.err?" wn":""}"><div ${m.pend?'id="pa"':""}>${m.t?md(m.t):"Thinking…"}</div>${m.pend||m.err?"":`<div class="row"><button class="btn" data-a="ic" data-i="${i}">Copy</button><button class="btn" data-a="isn" data-i="${i}">Save to Notes</button><button class="btn" data-a="idm" data-i="${i}">Download .md</button><button class="btn" data-a="idd" data-i="${i}">Download .doc</button></div>`}</div>`).join("");
+return(S.ai.length?it:`<div style="padding:14px 2px"><h2 style="margin:0 0 6px">Ask me anything</h2><p class="mu">Attach a photo or a text document with the clip button. I can answer questions, write documents and help with outreach.</p><div class="row">${["Write a proposal for my service","Summarize my attached document","Draft a follow-up email","Translate my message into Urdu"].map(e=>`<button class="btn" data-a="ex" data-t="${e}">${e}</button>`).join("")}</div></div>`)+(att.length?`<div><div class="row">${att.map((a,i)=>`<span class="b">${esc(a.name)} <button class="lnk" data-a="ar" data-i="${i}" aria-label="Remove">✕</button></span>`).join("")}</div></div>`:"")+(S.ai.length?`<button class="lnk" data-a="clr">Clear conversation</button>`:"")}
+const nl=()=>{const L=S.notes.filter(n=>(n.title+n.body).toLowerCase().includes(nq.toLowerCase()));return L.length?L.map(n=>`<div class="card"><div class="row"><span class="b ${n.kind=="Note"?"lv":"lm"}">${n.kind}</span><span class="mu">${new Date(n.ts).toLocaleDateString()}</span></div><p><b>${esc(n.title)}</b></p><p class="mu" style="white-space:pre-wrap">${esc(n.body.slice(0,140))}${n.body.length>140?"…":""}</p><div class="row"><button class="btn" data-a="ne" data-id="${n.id}">Open</button><button class="btn" data-a="nk" data-id="${n.id}">Ask AI</button><button class="btn" data-a="nd" data-id="${n.id}">Download</button><button class="btn" data-a="nx" data-id="${n.id}">${arm==n.id?"Tap again to delete":"Delete"}</button></div></div>`).join(""):`<p class="mu">${S.notes.length?"Nothing matches your search.":"No notes yet. Write one, upload a document, or save an AI reply from the Assistant."}</p>`};
+const vN=()=>`<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="nn">New note</button><button class="btn" data-a="nu">Upload document</button></div><label><input data-a="nq" placeholder="Search notes and documents" value="${esc(nq)}"></label><div id="nl">${nl()}</div><p class="mu">Uploads accept text files: .txt, .md, .csv, .json and .html.</p>`;
+function nedit(id){const n=S.notes.find(x=>x.id==id)||{id:"n"+Date.now(),title:"",body:"",kind:"Note",ts:Date.now(),_new:1};NE=n;$("#md").innerHTML=`<div class="sh"><i class="gr"></i><b>${n._new?"New note":"Edit note"}</b><label class="mu">Title<input id="nt" value="${esc(n.title)}"></label><label class="mu">Text<textarea id="nb" rows="12">${esc(n.body)}</textarea></label><button class="btn pri" data-a="ns">Save</button></div>`;$("#md").classList.add("on")}
+$("#fi").addEventListener("change",async e=>{const fs=[...e.target.files];e.target.value="";e.target.removeAttribute("capture");for(const f of fs){if(f.type.startsWith("image/")){if(v=="n"){toast("Attach images from the Home chat");continue}if(f.size>5e6){toast(f.name+" is over 5 MB");continue}att.push({name:f.name,kind:"img",blob:f})}else{if(f.size>1e5){toast(f.name+" is over 100 KB");continue}const t=await f.text();if(v=="n")S.notes.unshift({id:"n"+Date.now()+Math.random().toString(36).slice(2,5),title:f.name,body:t,kind:"Document",ts:Date.now()});else att.push({name:f.name,kind:"doc",text:t.slice(0,4e4)})}}sv();rd()});
+function vHome2(){const n=S.p.name||"there",inf=S.sub.plan=="unlimited",cd=(t,i,c)=>`<button class="sc ${c||""}" data-a="ex" data-t="${esc(t)}"><span>${esc(t)}</span><i>${IC(i)}</i></button>`;
+return`<h2 class="hi">Hello <span>${esc(n)}</span><br>Who are you looking for?</h2><div class="br"><b class="lg">${IC(P.cb)}</b>Dealping AI<small>${inf?"Unlimited searches":S.sub.left+" searches left"}</small></div><div class="sg">${cd(EX[0],P.pin,"tall")}${cd(EX[5],P.mail)}${cd(EX[4],P.n)}</div>`+(S.convs.length?`<div class="sec"><b>Recent</b><button class="lnk" data-a="go" data-k="h">See all</button></div>`+S.convs.slice(0,2).map(c=>`<button class="rw" data-a="op" data-id="${c.id}"><span>${esc(c.title)}<small>${(c.pool||[]).length} leads</small></span></button>`).join(""):"")}
+function sbr(){const pl=PL[S.sub.plan],inf=S.sub.plan=="unlimited",pct=inf?100:Math.max(0,S.sub.left/pl.s*100),n=S.p.name;
+$("#sb").innerHTML=`<div class="row" style="flex-wrap:nowrap;margin-bottom:16px"><span class="av">${esc((n||"D")[0].toUpperCase())}</span><div><b>${esc(n||"Dealping")}</b><div class="mu">${esc(S.p.email||"Signed in")}</div></div></div><button class="btn pri" data-a="nw" style="width:100%;margin-bottom:12px">New chat</button><div class="card sbc"><b>${pl.n} plan</b><p class="mu">${inf?"Unlimited searches":S.sub.left+" of "+pl.s+" searches left"}</p><div class="bar"><i style="width:${pct}%"></i></div></div><button class="sbi" data-a="go" data-k="p">${IC(P.p)}Plans and billing</button><button class="sbi" data-a="go" data-k="g">${IC(P.g)}Settings</button><button class="sbi" data-a="go" data-k="u">${IC(P.u)}Help &amp; support</button>`}
+function vChat(){const c=cur();if(!c||!c.msgs.length)return`<div style="padding:18px 2px"><h2 style="margin:0 0 6px;letter-spacing:-.02em">Who are you looking for?</h2><p class="mu">Describe your ideal customers in plain words. Dealping looks for public requests from people who already want what you offer.</p><div class="row">${EX.map(e=>`<button class="btn" data-a="ex" data-t="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>`;
+const last=c.msgs[c.msgs.length-1];
+return c.msgs.map((m,i)=>m.r==="u"?`<div class="u">${esc(m.t)}${m.att&&m.att.length?`<div style="font-size:12px;opacity:.75">${m.att.map(esc).join(", ")}</div>`:""}</div>`:m.ai?aiMsg(m,i):m.pend?`<p class="mu">Searching live sources…</p>`:`<div><p class="${m.err?"wn":""}">${esc(m.t)}</p>${m.fl&&m.fl.length?`<div class="row" style="margin-bottom:8px">${m.fl.map(x=>`<span class="b">${esc(x)}</span>`).join("")}</div>`:""}${(m.leads||[]).map(card).join("")}${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}</div>`).join("")+(c.pool.length&&!last.pend?`<div class="row">${["Show only fresh leads","Show highly relevant leads","Make the outreach messages shorter","Find more customers like these"].map(e=>`<button class="btn" data-a="ex" data-t="${e}">${e}</button>`).join("")}</div>`:"")}
+const sl=()=>{const L=S.saved.filter(l=>(l.req+l.svc+l.platform+l.status).toLowerCase().includes(sq.toLowerCase()));return L.length?L.map(l=>`<div class="card"><div class="row"><select data-a="st" data-id="${l.id}" style="width:auto">${ST.map(s=>`<option${s==l.status?" selected":""}>${s}</option>`).join("")}</select><span class="mu">Saved ${new Date(l.savedAt).toLocaleDateString()}</span></div><p>${esc(l.req)}</p><p class="mu">${esc(l.platform)}, ${ago(l.ageMin)}, ${esc(l.loc)}</p><div class="row"><button class="btn" data-a="det" data-id="${l.id}">View details</button><button class="btn" data-a="cp" data-id="${l.id}">Copy message</button><button class="btn" data-a="rm" data-id="${l.id}">Remove</button></div></div>`).join(""):`<p class="mu">${S.saved.length?"No saved leads match your search.":"Nothing saved yet. Tap “Save lead” on any result in Discover."}</p>`};
+const vS=()=>`<label><input id="sq" data-a="sq" placeholder="Search saved leads" value="${esc(sq)}"></label><div id="sl">${sl()}</div>`;
+const hl=()=>{const L=S.convs.filter(c=>(c.title+" "+c.msgs.map(m=>m.t).join(" ")).toLowerCase().includes(hq.toLowerCase()));return L.length?L.map(c=>{const a=[...c.msgs].reverse().find(m=>m.r==="a"&&m.t);return`<div class="card"><b>${esc(c.title)}</b><p class="mu">${new Date(c.ts).toLocaleDateString()}</p><p class="mu">${esc(a?a.t:"No results yet.")}</p><div class="row"><button class="btn" data-a="op" data-id="${c.id}">Open</button><button class="btn" data-a="rp" data-id="${c.id}">Repeat search</button><button class="btn" data-a="dc" data-id="${c.id}">${arm===c.id?"Tap again to delete":"Delete"}</button></div></div>`}).join(""):`<p class="mu">${S.convs.length?"No conversations match your search.":"No conversations yet. Start one in Discover."}</p>`};
+const vH=()=>`<label><input data-a="hq" placeholder="Search past conversations" value="${esc(hq)}"></label><div id="hl">${hl()}</div>`;
+const SET=[["Account and profile",[["name","Name","text"],["email","Email","email"],["info","Business information","area"]]],["AI pitch",[["lang","Language","sel","English|Urdu|Roman Urdu"],["tone","Tone","sel","Professional|Friendly|Direct"],["len","Message length","sel","Short|Medium|Detailed"],["biz","Business name","text"],["desc","What you offer","area"],["sig","Signature","text"]]],["Search",[["time","Default time","sel","any|fresh|recent"],["loc","Preferred location","text"],["src","Source","sel","Any|Reddit|Facebook Groups|X|Quora|Classifieds"],["rel","Minimum relevance (%)","sel","0|70|85"]]],["Notifications",[["n_new","New lead alerts","chk"],["n_fresh","Fresh lead alerts","chk"],["n_daily","Daily summary","chk"],["n_mail","Email preferences: send me updates","chk"]]],["Privacy and security",[["hist","Save my conversations on this device","chk"]]]];
+const fld=([k,l,t,o])=>t=="chk"?`<label><input type="checkbox" data-k="${k}"${S.p[k]?" checked":""}> ${l}</label>`:`<label class="mu">${l}${t=="sel"?`<select data-k="${k}">${o.split("|").map(x=>`<option${x==S.p[k]?" selected":""}>${x}</option>`).join("")}</select>`:t=="area"?`<textarea rows="3" data-k="${k}">${esc(S.p[k])}</textarea>`:`<input type="${t}" data-k="${k}" value="${esc(S.p[k])}">`}</label>`;
+const vG=()=>thm()+SET.map(([h,f])=>`<div class="card"><b>${h}</b><div style="margin-top:8px">${f.map(fld).join("")}</div></div>`).join("")+`<div class="row"><button class="btn" data-a="so">Sign out</button><button class="btn" data-a="cl">${arm=="all"?"Tap again to erase everything":"Erase all data on this device"}</button></div>`;
+function vP(){const p=PL[S.sub.plan];return`<div class="card"><b>Your plan: ${p.n}</b><p class="mu">${S.sub.plan=="unlimited"?"Unlimited searches":S.sub.left+" of "+p.s+" searches left"}. Up to ${p.l} leads per search.</p></div>`+["starter","pro","unlimited"].map(k=>{const x=PL[k];return`<div class="card"><b>${x.n.toUpperCase?x.n:""}</b> <span class="mu">${x.p}</span><ul style="margin:8px 0;padding-left:18px">${x.f.map(f=>`<li>${f}</li>`).join("")}</ul><button class="btn ${S.sub.plan==k?"":"pri"}" data-a="pl" data-k="${k}"${S.sub.plan==k?" disabled":""}>${S.sub.plan==k?"Current plan":"Start 7-day free trial"}</button></div>`}).join("")+`<p class="mu">7-day free trial. Card required. Cancel anytime.</p>`+(S.sub.plan!="free"?`<button class="btn" data-a="pl" data-k="free">Cancel plan</button>`:"")}
+const NAV=[["d","🔍","Discover"],["s","★","Saved"],["h","🕘","History"],["g","⚙","Settings"],["p","💳","Plans"]];
+function rd(){
+  const logged=Boolean(S.auth&&S.auth.loggedIn);
+  document.body.classList.toggle("on-auth",!logged);
+  $("#auth").hidden=logged;
+  $("#app").hidden=!logged;
+  if(!logged){
+    $("#sbw").classList.remove("on");
+    $("#auth").innerHTML=vAuth();
+    return;
+  }
+  chips();document.documentElement.style.setProperty("--g",v=="d"&&!(cur()&&cur().msgs.length)?"var(--gp)":"var(--gb)");$("#sbw").classList.remove("on");const T={d:"Dealping",s:"Saved leads",h:"History",g:"Settings",p:"Plans",a:"Assistant",n:"Notes",u:"Help & support"};
+  $("#hd").innerHTML=`<button class="mb" data-a="mn" aria-label="Open menu">${IC(P.m)}</button><h1>${v=="d"?"":T[v]}</h1><button class="av" data-a="mn" aria-label="Open profile" style="margin:0 0 0 auto;border:0;color:var(--tx);font:inherit;font-weight:700">${esc((S.p.name||"D")[0].toUpperCase())}</button>`;
+  $("#mn").innerHTML=({d:vD,s:vS,h:vH,g:vG,p:vP,a:vA,n:vN,u:vU})[v]();$("#cp").style.display=v=="d"?"block":"none";
+  $("#nv").innerHTML=[["d","","Home"],["s","","Saved"],["n","","Notes"],["h","","History"]].map(([k,i,l])=>`<button data-a="go" data-k="${k}" class="${v==k?"on":""}"><i>${IC(P[k])}</i>${k=="d"?"Home":l}</button>`).join("");if(v=="d"||v=="a")$("#mn").scrollTop=1e9;
+}
+function mdl(id){const l=find(id);if(!l)return;const sd=S.saved.find(x=>x.id==id);
+$("#md").innerHTML=`<div class="sh"><i class="gr"></i><b>Lead details</b><p>${esc(l.req)}</p><p class="mu">${esc(l.platform)}, ${ago(l.ageMin)}, ${esc(l.loc)}, ${l.rel}% match</p><p><b>Why it matches:</b> ${esc(l.why)}</p><p class="mu">Source: ${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Open original post</a>`:"Direct link unavailable."}</p>${sd?`<label class="mu">Status<select data-a="st" data-id="${id}">${ST.map(s=>`<option${s==sd.status?" selected":""}>${s}</option>`).join("")}</select></label><p class="mu">Saved ${new Date(sd.savedAt).toLocaleDateString()}</p>`:""}<label class="mu">Outreach message (editable)<textarea id="pt" rows="7" data-a="pe" data-id="${id}">${esc(pitch(l))}</textarea></label><div class="row" style="margin-bottom:8px"><select id="tn" style="width:auto">${["Professional","Friendly","Direct"].map(x=>`<option${x==S.p.tone?" selected":""}>${x}</option>`).join("")}</select><select id="ln" style="width:auto">${["Short","Medium","Detailed"].map(x=>`<option${x==S.p.len?" selected":""}>${x}</option>`).join("")}</select></div><div class="row"><button class="btn pri" data-a="cp2">Copy message</button><button class="btn" data-a="rg" data-id="${id}">Regenerate</button><button class="btn" data-a="sv" data-id="${id}">${sd?"Saved ✓":"Save lead"}</button></div></div>`;$("#md").classList.add("on")}
+const cls=()=>$("#md").classList.remove("on");
+
+document.addEventListener("click",e=>{if(e.target.id=="md")return cls();const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+if(a=="auth_mode"){authView=b.dataset.m;rd()}
+else if(a=="toggle_pwd"){showPwd=!showPwd;rd();const p=$('[data-af="pass"]');if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length)}}
+else if(a=="terms_modal")showTermsModal();
+else if(a=="accept_terms"){authForm.agree=true;cls();rd()}
+else if(a=="auth_google"){completeLogin("Google","","");toast("Signed in with Google")}
+else if(a=="sp_cat"){supCat=b.dataset.c;rd()}
+else if(a=="sp_pick"){$("#sp-fi")?.click()}
+else if(a=="sp_rm_img"){supImg=null;rd()}
+else if(a=="sp_send"){
+  if(!supText.trim())return toast("Please describe your "+supCat.toLowerCase()+" first");
+  const ticket={id:"t"+Date.now(),cat:supCat,text:supText.trim(),img:supImg?supImg.data:null,ts:Date.now()};
+  S.tickets.unshift(ticket);
+  S.tickets=S.tickets.slice(0,20);
+  fetch(API_CONFIG.supportEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ticket)}).catch(()=>{});
+  supText="";supImg=null;sv();rd();toast("Sent! Thank you for your feedback");
+}
+else if(a=="go"){v=b.dataset.k;arm="";rd()}
+else if(a=="nw"){S.cur=null;v="d";sv();rd()}
+else if(a=="ex")(v=="a"?askAI:send)(b.dataset.t);
+else if(a=="x")cls();
+else if(a=="mn"){sbr();$("#sbw").classList.add("on")}
+else if(a=="sx")$("#sbw").classList.remove("on");
+else if(a=="tm"){S.p.mode=b.dataset.k;applyTheme();sv();rd()}
+else if(a=="at"){$("#fi").accept="image/*,.txt,.md,.csv,.json,.html";$("#fi").click()}
+else if(a=="nu"){$("#fi").accept=".txt,.md,.csv,.json,.html";$("#fi").click()}
+else if(a=="ar"){att.splice(+b.dataset.i,1);rd()}
+else if(a=="clr"){S.ai=[];att=[];sv();rd()}
+else if(a=="ic")copy(S.ai[+b.dataset.i].t,"Reply copied");
+else if(a=="isn"){const t=S.ai[+b.dataset.i].t;S.notes.unshift({id:"n"+Date.now(),title:ttl(t),body:t,kind:"Document",ts:Date.now()});sv();toast("Saved to Notes")}
+else if(a=="idm"){const t=S.ai[+b.dataset.i].t;dl(ttl(t)+".md",t,"text/markdown")}
+else if(a=="idd"){const t=S.ai[+b.dataset.i].t;dl(ttl(t)+".doc",`<html><head><meta charset="utf-8"></head><body>${md(t)}</body></html>`,"application/msword")}
+else if(a=="nn")nedit();
+else if(a=="sh")shs();
+else if(a=="pc"){cls();const f=$("#fi");f.accept="image/*";f.setAttribute("capture","environment");f.click()}
+else if(a=="pp"){cls();const f=$("#fi");f.accept="image/*,.txt,.md,.csv,.json,.html";f.click()}
+else if(a=="pd"){cls();const f=$("#fi");f.accept=".txt,.md,.csv,.json,.html";f.click()}
+else if(a=="cl"){LEADS_ON=!LEADS_ON;b.classList.toggle("on",LEADS_ON)}
+else if(a=="th"){THINK=!THINK;b.classList.toggle("on",THINK)}
+else if(a=="mic"){if(!DK)return;if(LS)DK.stop();else DK.start().catch(()=>toast("Voice input isn’t available"))}
+else if(a=="mc")copy(cur().msgs[+b.dataset.i].t,"Reply copied");
+else if(a=="ms"){const t=cur().msgs[+b.dataset.i].t;S.notes.unshift({id:"n"+Date.now(),title:ttl(t),body:t,kind:"Document",ts:Date.now()});sv();toast("Saved to Notes")}
+else if(a=="mm"){const t=cur().msgs[+b.dataset.i].t;dl(ttl(t)+".md",t,"text/markdown")}
+else if(a=="mw"){const t=cur().msgs[+b.dataset.i].t;dl(ttl(t)+".doc",`<html><head><meta charset="utf-8"></head><body>${md(t)}</body></html>`,"application/msword")}
+else if(a=="ne")nedit(id);
+else if(a=="ns"){const n=NE;n.title=$("#nt").value.trim()||"Untitled";n.body=$("#nb").value;delete n._new;if(!S.notes.includes(n))S.notes.unshift(n);sv();cls();rd();toast("Note saved")}
+else if(a=="nk"){const n=S.notes.find(x=>x.id==id);att.push({name:n.title,kind:"doc",text:n.body.slice(0,4e4)});v="a";rd()}
+else if(a=="nd"){const n=S.notes.find(x=>x.id==id);dl(ttl(n.title)+".md",n.body,"text/markdown")}
+else if(a=="nx"){if(arm==id){S.notes=S.notes.filter(x=>x.id!=id);arm="";sv()}else arm=id;$("#nl").innerHTML=nl()}
+else if(a=="det"){mdl(id);if(S.sub.plan=="unlimited")copy(pitch(find(id)),"Message auto-copied")}
+else if(a=="cp")copy(pitch(find(id)));
+else if(a=="cp2")copy($("#pt").value);
+else if(a=="rg"){S.p.tone=$("#tn").value;S.p.len=$("#ln").value;each(id,l=>delete l.pitch);sv();mdl(id);rd()}
+else if(a=="sv"){if(S.saved.some(x=>x.id==id))toast("Already saved. Find it under Saved.");else{S.saved.unshift({...find(id),status:"New",savedAt:Date.now()});sv();toast("Lead saved");if(b.closest(".sh"))mdl(id);rd()}}
+else if(a=="rm"){S.saved=S.saved.filter(x=>x.id!=id);sv();rd();toast("Removed from Saved")}
+else if(a=="op"){S.cur=id;v="d";sv();rd()}
+else if(a=="rp"){const c=S.convs.find(x=>x.id==id);S.cur=null;send(c.msgs[0].t)}
+else if(a=="dc"){if(arm==id){S.convs=S.convs.filter(x=>x.id!=id);if(S.cur==id)S.cur=null;arm="";sv()}else arm=id;$("#hl").innerHTML=hl()}
+else if(a=="so"){S.auth={loggedIn:false,provider:"",token:""};S.p.name="";S.p.email="";authView="login";showPwd=false;sv();rd();toast("Signed out")}
+else if(a=="cl"){if(arm=="all"){localStorage.removeItem(KEY);location.reload()}else{arm="all";rd()}}
+else if(a=="pl"){const k=b.dataset.k;S.sub.plan=k;S.sub.left=PL[k].s;sv();rd();toast(k=="free"?"Plan cancelled":"7-day free trial started")}});
+document.addEventListener("input",e=>{const t=e.target,a=t.dataset.a;
+if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}
+else if(a=="supt"){supText=t.value}
+else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}
+else if(a=="sq"){sq=t.value;$("#sl").innerHTML=sl()}
+else if(a=="hq"){hq=t.value;$("#hl").innerHTML=hl()}
+else if(a=="nq"){nq=t.value;$("#nl").innerHTML=nl()}
+else if(a=="pe"){each(t.dataset.id,l=>l.pitch=t.value);sv()}});
+document.addEventListener("change",async e=>{const t=e.target;
+if(t.id=="sp-fi"){const f=t.files&&t.files[0];t.value="";if(!f)return;try{const data=await shrinkImg(f);supImg={name:f.name,data};rd()}catch(_){toast("Could not read screenshot")}}
+else if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}
+else if(t.dataset.a=="st"){each(t.dataset.id,l=>{if(l.status)l.status=t.value});sv();toast("Status updated")}
+else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}});
+document.addEventListener("submit",e=>{
+  if(e.target.id!="au-form")return;
+  e.preventDefault();
+  const em=authForm.email.trim(),pw=authForm.pass,nm=authForm.name.trim();
+  if(!em||!em.includes("@"))return toast("Please enter a valid email address");
+  if(authView=="forgot"){authView="login";rd();return toast("Password reset link sent to "+em)}
+  if(authView=="register"&&!nm)return toast("Please enter your name");
+  if(pw.length<6)return toast("Password must be at least 6 characters");
+  if(!authForm.agree)return toast("Please agree to the Terms & Conditions");
+  const isNew=authView=="register";
+  completeLogin("Email",em,nm);
+  toast(isNew?"Account created":"Logged in");
+});
+$("#cp").addEventListener("submit",e=>{e.preventDefault();const i=$("#qi"),t=i.value;i.value="";grow();syncTypingState();send(t)});
+rd();
