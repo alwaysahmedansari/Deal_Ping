@@ -1,5 +1,5 @@
 /* Supabase Auth: the browser receives only a publishable key. */
-const DP = window.supabase?.createClient('https://oqqzgfpwpchncrmbdjry.supabase.co','YOUR_SUPABASE_ANON_KEY');
+const DP = window.supabase?.createClient('https://oqqzgfpwpchncrmbdjry.supabase.co','sb_publishable_IkFzw2dHt6CJAv-mSJEgGA_-hFOw_66');
 let dpUser=null, dpGeneration=0, dpRecovery=false, dpBusy=false, dpSaveTimer, dpProfileTimer, dpLastProfile='', dpBaseline=null, dpWrites=Promise.resolve();
 function dpFresh(){return JSON.parse(JSON.stringify(D));}
 async function dpAccount(){
@@ -23,7 +23,10 @@ function dpCache(){
 async function dpSession(event,session){
   if(event==='PASSWORD_RECOVERY')dpRecovery=true;
   const user=session?.user;
-  if(!user){if(dpUser){location.reload();return;}++dpGeneration;dpUser=null;dpRecovery=false;clearTimeout(dpSaveTimer);clearTimeout(dpProfileTimer);S=dpFresh();authView='login';authForm.pass='';rd();return;}
+  if(!user){
+    if(dpUser){location.reload();return;}
+    ++dpGeneration;dpUser=null;dpRecovery=false;clearTimeout(dpSaveTimer);clearTimeout(dpProfileTimer);S=dpFresh();authView='login';authForm.pass='';rd();return;
+  }
   if(dpUser&&dpUser!==user.id){location.reload();return;}
   if(dpUser===user.id&&S.auth.loggedIn&&!dpRecovery){S.auth.token=session.access_token;return;}
   const generation=++dpGeneration;
@@ -35,6 +38,9 @@ async function dpSession(event,session){
   }catch(_){}
   S.auth={loggedIn:false,provider:user.app_metadata?.provider||'email',token:session.access_token};
   if(dpRecovery){authView='recovery';rd();return;}
+  // Show loading state while account data loads
+  S.auth.loading=true;rd();
+  let accountError=null;
   try{
     await dpAccount();
     const [collections,profile,settings]=await Promise.all([dpLoadCollections(user.id),DP.from('profiles').select('display_name,bio,business_name,business_description').eq('user_id',user.id).maybeSingle(),DP.from('user_settings').select('preferences').eq('user_id',user.id).maybeSingle()]);
@@ -48,8 +54,16 @@ async function dpSession(event,session){
     for(const l of localSaved.filter(validLead))if(!S.saved.some(x=>x.id===l.id))S.saved.push(l);
     S.p.email=user.email||'';S.p.name=S.p.name||user.user_metadata?.full_name||user.user_metadata?.name||S.p.email.split('@')[0]||'';
     dpLastProfile=profile.data&&settings.data?JSON.stringify(S.p):'';
-    S.auth.loggedIn=true;authForm.pass='';authView='login';v='d';applyTheme();dpCache();rd();
-  }catch(e){if(generation===dpGeneration){S.auth.loggedIn=false;rd();toast(e.message);}}
+    S.auth.loggedIn=true;S.auth.loading=false;authForm.pass='';authView='login';v='d';applyTheme();dpCache();rd();
+  }catch(e){
+    if(generation!==dpGeneration||dpUser!==user.id)return;
+    accountError=e;
+    S.auth.loading=false;
+    S.auth.accountError=e.message||'Could not load account data.';
+    // Don't set loggedIn=false - keep the session, show retry option
+    rd();
+    toast(S.auth.accountError);
+  }
 }
 async function dpEmail(){
   if(!DP)return toast('Authentication service failed to load. Reload to retry.');
@@ -73,4 +87,4 @@ async function dpEmail(){
 async function dpGoogle(){if(!DP)return toast('Authentication service unavailable');if(!authForm.agree)return toast('Please agree to the Terms & Conditions');const {error}=await DP.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)toast(error.message);}
 async function dpSignout(){if(busy||aiBusy||dpBusy)return toast('Finish the current request before signing out.');if(!DP)return;const {error}=await DP.auth.signOut();if(error)return toast(error.message);location.reload();}
 async function dpResetPassword(password){if(!DP||!dpRecovery)return;if(password.length<8)return toast('Password must be at least 8 characters');const {error}=await DP.auth.updateUser({password});if(error)return toast(error.message);dpRecovery=false;await dpSignout();}
-function dpStart(){if(!DP){rd();toast('Authentication service failed to load.');return;}DP.auth.onAuthStateChange((event,session)=>{setTimeout(()=>dpSession(event,session),0);});}
+function dpStart(){if(!DP){rd();toast('Authentication service failed to load.');return;}DP.auth.onAuthStateChange((event,session)=>{setTimeout(()=>dpSession(event,session),0);});DP.auth.getSession().then(({data})=>{if(data?.session)dpSession('INITIAL_SESSION',data.session);}).catch(()=>{});}
