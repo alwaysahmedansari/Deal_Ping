@@ -76,7 +76,7 @@ header{justify-content:flex-start;gap:12px}
 #sb{position:absolute;left:0;top:0;bottom:0;width:min(300px,84%);background:var(--bg);color:var(--tx);padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-100%);transition:transform .22s;overflow:auto}
 #sbw.on #sbk{opacity:1}#sbw.on #sb{transform:none}
 @media(prefers-reduced-motion:reduce){#sbk,#sb{transition:none}}
-.sbi{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--tx);font:inherit;padding:13px 4px;text-align:left}
+.sbi{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--tx);font:inherit;padding:13px 4px;text-align:left;cursor:pointer}
 .sbc .bar{border-color:var(--mu);margin:10px 0 0}.sbc .bar i{background:var(--ac)}
 [hidden]{display:none!important}
 .sw{width:34px;height:34px;border-radius:50%;border:0;padding:0}
@@ -124,6 +124,16 @@ body.on-auth::before{opacity:0}
 #ch{width:100%;padding-top:6px}
 #cp .ci{width:38px;height:38px;border:0;background:none;color:var(--tx)}
 #cp .ci.go{background:var(--ac);color:var(--ob)}
+
+/* Help & Support screen */
+.sp-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 14px}
+.sp-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 6px;border-radius:16px;border:1.5px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:center;transition:border-color .25s ease,background-color .25s ease}
+.sp-pill.on{border-color:var(--ac);background:var(--ac);color:var(--ob)}
+.sp-drop{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px;border-radius:14px;border:1.5px dashed var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;margin:10px 0 12px}
+.sp-prev{position:relative;display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--bg);border:1px solid var(--bd);margin:10px 0 12px}
+.sp-prev img{width:54px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0}
+.sp-x{margin-left:auto;width:30px;height:30px;border-radius:50%;border:0;background:var(--sf);color:var(--tx);display:grid;place-items:center;cursor:pointer}
+.sp-th{width:46px;height:46px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);margin-top:8px}
 
 /* Login / Auth screen */
 #auth{height:100%;overflow-y:auto;max-width:720px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px 110px;position:relative;text-align:center}
@@ -200,12 +210,13 @@ body,.cmp,.sc,.rw,.hi span,.b,.bar i,#cp .chip.on,.sc i{transition:background-co
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KEY="dealping.v1",ST=["New","Contacted","Replied","Converted","Archived"];
 const PL={free:{n:"Free demo",s:15,l:5},starter:{n:"Starter",s:50,l:10,p:"$9 / month · Rs. 1,500",f:["50 searches / month","10 leads / search"]},pro:{n:"Pro",s:200,l:20,p:"$19 / month · Rs. 3,500",f:["200 searches / month","20 leads / search","Live alerts"]},unlimited:{n:"Unlimited",s:1e9,l:30,p:"$39 / month · Rs. 7,500",f:["Unlimited searches (fair usage)","30 leads / search","Auto-copy pitch"]}};
-const D={auth:{loggedIn:false,provider:""},convs:[],saved:[],cur:null,sub:{plan:"free",left:12},p:{name:"",email:"",info:"",lang:"English",tone:"Friendly",len:"Short",biz:"",desc:"",sig:"",time:"any",loc:"",src:"Any",rel:"0",n_new:true,n_fresh:false,n_daily:false,n_mail:true,hist:true,mode:"system"},notes:[],ai:[]};
+const D={auth:{loggedIn:false,provider:""},convs:[],saved:[],cur:null,sub:{plan:"free",left:12},p:{name:"",email:"",info:"",lang:"English",tone:"Friendly",len:"Short",biz:"",desc:"",sig:"",time:"any",loc:"",src:"Any",rel:"0",n_new:true,n_fresh:false,n_daily:false,n_mail:true,hist:true,mode:"system"},notes:[],ai:[],tickets:[]};
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-S={...D,...S};S.auth={...D.auth,...(S.auth||{})};S.p={...D.p,...S.p};S.sub={...D.sub,...S.sub};
+S={...D,...S};S.auth={...D.auth,...(S.auth||{})};S.p={...D.p,...S.p};S.sub={...D.sub,...S.sub};S.tickets=S.tickets||[];
 const sv=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.p.hist?S:{...S,convs:[],cur:null}))}catch(e){}};
 let v="d",busy=false,sq="",hq="",arm="",authView="login",showPwd=false;
 const authForm={name:"",email:"",pass:"",agree:false};
+let supCat="Suggestion",supText="",supImg=null;
 const toast=m=>{const t=$("#ts");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)};
 const cur=()=>S.convs.find(c=>c.id===S.cur);
 const ago=m=>m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago";
@@ -214,6 +225,9 @@ const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const find=id=>S.saved.find(l=>l.id===id)||S.convs.flatMap(c=>c.msgs.flatMap(m=>m.leads||[])).find(l=>l.id===id);
 const each=(id,f)=>{S.saved.concat(S.convs.flatMap(c=>c.msgs.flatMap(m=>m.leads||[]))).filter(l=>l.id===id).forEach(f)};
 async function copy(t,m){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();try{document.execCommand("copy")}catch(_){}x.remove()}toast(m||"Message copied")}
+
+/* Compress screenshot so it safely previews and stores without bloating memory */
+function shrinkImg(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const w=Math.min(720,img.width),h=Math.round(img.height*(w/img.width)),cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.getContext("2d").drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(cv.toDataURL("image/jpeg",.72))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 
 /* Search providers. DemoProvider returns sample leads only. TinyFishProvider is a placeholder: no endpoint or credentials are invented here. */
 const TPL=[["Can anyone recommend a reliable {s}{L}? Need quotes this week.","Asks for recommendations and quotes, a clear buying signal","Reddit"],["Looking for {s}{L}. Budget is flexible, good reviews matter most.","States a flexible budget and is ready to choose","Facebook Groups"],["Urgent: we need {s}{L}. Who did you use and how was it?","Marked urgent, so likely to decide soon","X"],["Comparing prices for {s}{L}. What is a fair rate?","Comparing prices, which suggests an active search","Quora"],["Small business owner here, I need help with {s}{L}. Recommendations welcome.","A business owner asking for help directly","Reddit"],["Anyone offering {s}{L}? Starting a project next month.","Has a start date, so the timing is concrete","Classifieds"],["Our family needs {s}{L}. Any trusted names? Please message me.","Wants trusted names and invites contact","Facebook Groups"],["Is {s} worth it? Planning to hire someone soon{L}.","Early research with intent to hire","Quora"]];
@@ -259,7 +273,7 @@ sv();rd()}
 const EX=["Find solar installation customers in Lahore","Find businesses looking for website designers","Find people searching for wedding catering","Find companies that need SEO services","Write a proposal for my service","Draft a follow-up email"];
 function card(l){const sd=S.saved.some(x=>x.id===l.id),k=fr(l.ageMin);return`<div class="card"><div class="row"><span class="b${k=="Fresh"?" fr":""}">${k}</span><span class="b">${esc(l.platform)}</span><span class="mu">${ago(l.ageMin)}, ${esc(l.loc)}</span><span class="b" style="margin-left:auto">${l.rel}% match</span></div><p>${esc(l.req)}</p><p class="mu"><b>Why it matches:</b> ${esc(l.why)}</p><details><summary class="mu">Suggested message</summary><p style="white-space:pre-wrap;font-size:14px">${esc(pitch(l))}</p></details><div class="row" style="margin-top:8px"><button class="btn" data-a="det" data-id="${l.id}">View details</button><button class="btn" data-a="cp" data-id="${l.id}">Copy message</button><button class="btn" data-a="sv" data-id="${l.id}">${sd?"Saved ✓":"Save lead"}</button>${l.url?`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">Open source</a>`:""}</div></div>`}
 const IC=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const P={cb:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>',m:'<path d="M4 7h16M4 12h16M4 17h10"/>',n:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',a:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',d:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',s:'<path d="M6 4h12v17l-6-4-6 4z"/>',h:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',g:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',p:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 11h18"/>'};
+const P={cb:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>',m:'<path d="M4 7h16M4 12h16M4 17h10"/>',n:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',a:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',d:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',s:'<path d="M6 4h12v17l-6-4-6 4z"/>',h:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',g:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',p:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 11h18"/>',u:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'};
 
 /* Login / Registration / Forgot Password Screen */
 function vAuth(){
@@ -322,6 +336,60 @@ function completeLogin(provider,email,name){
   v="d";
   sv();
   rd();
+}
+
+/* Help & Support Screen */
+function vU(){
+  const cats=[
+    ["Suggestion","Suggestion",'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.2 1.3 1.3 2.1h4.4c.1-.8.6-1.6 1.3-2.1A6 6 0 0 0 12 3z"/>'],
+    ["Problem / Issue","Your Issue",'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'],
+    ["Bug Report","Bug Report",'<path d="M8 9h8v6a4 4 0 0 1-8 0V9z"/><path d="M10 9V7a2 2 0 0 1 4 0v2M5 11h3M16 11h3M5 15h3M16 15h3M6 7l2 2M18 7l-2 2"/>']
+  ];
+  const ph={
+    "Suggestion":"Share an idea or feature that would make Dealping better for you…",
+    "Problem / Issue":"Describe the issue you are facing so our team can assist you…",
+    "Bug Report":"Tell us what went wrong and what steps led to the bug…"
+  }[supCat];
+
+  const list=S.tickets.length?`<div class="sec" style="margin-top:18px"><b>Your submitted reports (${S.tickets.length})</b></div>`+S.tickets.map(t=>`
+    <div class="card">
+      <div class="row">
+        <span class="b ${t.cat=="Bug Report"?"fr":t.cat=="Suggestion"?"lm":"lv"}">${esc(t.cat)}</span>
+        <span class="mu">${new Date(t.ts).toLocaleDateString()}</span>
+        <span class="b" style="margin-left:auto">Received</span>
+      </div>
+      <p style="white-space:pre-wrap;margin-top:8px">${esc(t.text)}</p>
+      ${t.img?`<img class="sp-th" src="${t.img}" alt="Attached screenshot">`:""}
+    </div>`).join(""):"";
+
+  return`
+    <div class="card">
+      <b>We’re here to help</b>
+      <p class="mu">You can send us a <b>feature suggestion</b>, share <b>any problem you’re facing</b>, or <b>report a bug</b>—all in one place. Attach a screenshot if it helps explain better.</p>
+      <div class="sp-pills">
+        ${cats.map(([k,lbl,ic])=>`<button type="button" class="sp-pill${supCat==k?" on":""}" data-a="sp_cat" data-c="${k}">${IC(ic)}<span>${lbl}</span></button>`).join("")}
+      </div>
+      <textarea rows="4" data-a="supt" placeholder="${ph}">${esc(supText)}</textarea>
+      ${supImg?`
+        <div class="sp-prev">
+          <img src="${supImg.data}" alt="Screenshot preview">
+          <div style="min-width:0">
+            <b style="font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(supImg.name)}</b>
+            <span class="mu">Screenshot attached</span>
+          </div>
+          <button type="button" class="sp-x" data-a="sp_rm_img" aria-label="Remove screenshot">✕</button>
+        </div>
+      `:`
+        <button type="button" class="sp-drop" data-a="sp_pick">
+          ${IC('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>')}
+          <span>Attach a screenshot (optional)</span>
+        </button>
+      `}
+      <input type="file" id="sp-fi" accept="image/*" hidden>
+      <button type="button" class="btn pri" style="width:100%;padding:12px" data-a="sp_send">Send ${supCat.toLowerCase()}</button>
+    </div>
+    ${list}
+  `;
 }
 
 function vHome(){const pl=PL[S.sub.plan],inf=S.sub.plan=="unlimited",last=S.convs.find(c=>c.pool&&c.pool.length),nf=last?last.pool.filter(l=>l.ageMin<=120).length:0,pct=inf?100:Math.max(0,S.sub.left/pl.s*100);
@@ -409,7 +477,7 @@ $("#fi").addEventListener("change",async e=>{const fs=[...e.target.files];e.targ
 function vHome2(){const n=S.p.name||"there",inf=S.sub.plan=="unlimited",cd=(t,i,c)=>`<button class="sc ${c||""}" data-a="ex" data-t="${esc(t)}"><span>${esc(t)}</span><i>${IC(i)}</i></button>`;
 return`<h2 class="hi">Hello <span>${esc(n)}</span><br>Who are you looking for?</h2><div class="br"><b class="lg">${IC(P.cb)}</b>Dealping AI<small>${inf?"Unlimited searches":S.sub.left+" searches left"}</small></div><div class="sg">${cd(EX[0],P.pin,"tall")}${cd(EX[5],P.mail)}${cd(EX[4],P.n)}</div>`+(S.convs.length?`<div class="sec"><b>Recent</b><button class="lnk" data-a="go" data-k="h">See all</button></div>`+S.convs.slice(0,2).map(c=>`<button class="rw" data-a="op" data-id="${c.id}"><span>${esc(c.title)}<small>${(c.pool||[]).length} leads</small></span></button>`).join(""):"")+`<p class="mu" style="margin-top:14px">Demo mode: results are sample leads with no real people or links.</p>`}
 function sbr(){const pl=PL[S.sub.plan],inf=S.sub.plan=="unlimited",pct=inf?100:Math.max(0,S.sub.left/pl.s*100),n=S.p.name;
-$("#sb").innerHTML=`<div class="row" style="flex-wrap:nowrap;margin-bottom:16px"><span class="av">${esc((n||"D")[0].toUpperCase())}</span><div><b>${esc(n||"Dealping")}</b><div class="mu">${esc(S.p.email||"Demo profile")}</div></div></div><button class="btn pri" data-a="nw" style="width:100%;margin-bottom:12px">New chat</button><div class="card sbc"><b>${pl.n} plan</b><p class="mu">${inf?"Unlimited searches":S.sub.left+" of "+pl.s+" searches left"}</p><div class="bar"><i style="width:${pct}%"></i></div></div><button class="sbi" data-a="go" data-k="p">${IC(P.p)}Plans and billing</button><button class="sbi" data-a="go" data-k="g">${IC(P.g)}Settings</button>`}
+$("#sb").innerHTML=`<div class="row" style="flex-wrap:nowrap;margin-bottom:16px"><span class="av">${esc((n||"D")[0].toUpperCase())}</span><div><b>${esc(n||"Dealping")}</b><div class="mu">${esc(S.p.email||"Demo profile")}</div></div></div><button class="btn pri" data-a="nw" style="width:100%;margin-bottom:12px">New chat</button><div class="card sbc"><b>${pl.n} plan</b><p class="mu">${inf?"Unlimited searches":S.sub.left+" of "+pl.s+" searches left"}</p><div class="bar"><i style="width:${pct}%"></i></div></div><button class="sbi" data-a="go" data-k="p">${IC(P.p)}Plans and billing</button><button class="sbi" data-a="go" data-k="g">${IC(P.g)}Settings</button><button class="sbi" data-a="go" data-k="u">${IC(P.u)}Help &amp; support</button>`}
 function vChat(){const c=cur();if(!c||!c.msgs.length)return`<p class="mu" style="background:var(--ac2);padding:8px 10px;border-radius:8px">Demo mode: results are sample leads with no real people or links.</p><div style="padding:18px 2px"><h2 style="margin:0 0 6px;letter-spacing:-.02em">Who are you looking for?</h2><p class="mu">Describe your ideal customers in plain words. Dealping looks for public requests from people who already want what you offer.</p><div class="row">${EX.map(e=>`<button class="btn" data-a="ex" data-t="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>`;
 const last=c.msgs[c.msgs.length-1];
 return c.msgs.map((m,i)=>m.r==="u"?`<div class="u">${esc(m.t)}${m.att&&m.att.length?`<div style="font-size:12px;opacity:.75">${m.att.map(esc).join(", ")}</div>`:""}</div>`:m.ai?aiMsg(m,i):m.pend?`<p class="mu">Searching public sources… (demo)</p>`:`<div><p class="${m.err?"wn":""}">${esc(m.t)}</p>${m.fl&&m.fl.length?`<div class="row" style="margin-bottom:8px">${m.fl.map(x=>`<span class="b">${esc(x)}</span>`).join("")}</div>`:""}${(m.leads||[]).map(card).join("")}${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}</div>`).join("")+(c.pool.length&&!last.pend?`<div class="row">${["Show only fresh leads","Show highly relevant leads","Make the outreach messages shorter","Find more customers like these"].map(e=>`<button class="btn" data-a="ex" data-t="${e}">${e}</button>`).join("")}</div>`:"")}
@@ -432,9 +500,9 @@ function rd(){
     $("#auth").innerHTML=vAuth();
     return;
   }
-  chips();document.documentElement.style.setProperty("--g",v=="d"&&!(cur()&&cur().msgs.length)?"var(--gp)":"var(--gb)");$("#sbw").classList.remove("on");const T={d:"Dealping",s:"Saved leads",h:"History",g:"Settings",p:"Plans",a:"Assistant",n:"Notes"};
+  chips();document.documentElement.style.setProperty("--g",v=="d"&&!(cur()&&cur().msgs.length)?"var(--gp)":"var(--gb)");$("#sbw").classList.remove("on");const T={d:"Dealping",s:"Saved leads",h:"History",g:"Settings",p:"Plans",a:"Assistant",n:"Notes",u:"Help & support"};
   $("#hd").innerHTML=`<button class="mb" data-a="mn" aria-label="Open menu">${IC(P.m)}</button><h1>${v=="d"?"":T[v]}</h1><button class="av" data-a="mn" aria-label="Open profile" style="margin:0 0 0 auto;border:0;color:var(--tx);font:inherit;font-weight:700">${esc((S.p.name||"D")[0].toUpperCase())}</button>`;
-  $("#mn").innerHTML=({d:vD,s:vS,h:vH,g:vG,p:vP,a:vA,n:vN})[v]();$("#cp").style.display=v=="d"?"block":"none";
+  $("#mn").innerHTML=({d:vD,s:vS,h:vH,g:vG,p:vP,a:vA,n:vN,u:vU})[v]();$("#cp").style.display=v=="d"?"block":"none";
   $("#nv").innerHTML=[["d","","Home"],["s","","Saved"],["n","","Notes"],["h","","History"]].map(([k,i,l])=>`<button data-a="go" data-k="${k}" class="${v==k?"on":""}"><i>${IC(P[k])}</i>${k=="d"?"Home":l}</button>`).join("");if(v=="d"||v=="a")$("#mn").scrollTop=1e9;
 }
 function mdl(id){const l=find(id);if(!l)return;const sd=S.saved.find(x=>x.id==id);
@@ -447,6 +515,15 @@ else if(a=="toggle_pwd"){showPwd=!showPwd;rd();const p=$('[data-af="pass"]');if(
 else if(a=="terms_modal")showTermsModal();
 else if(a=="accept_terms"){authForm.agree=true;cls();rd()}
 else if(a=="auth_google"){completeLogin("Google","","");toast("Signed in with Google")}
+else if(a=="sp_cat"){supCat=b.dataset.c;rd()}
+else if(a=="sp_pick"){$("#sp-fi")?.click()}
+else if(a=="sp_rm_img"){supImg=null;rd()}
+else if(a=="sp_send"){
+  if(!supText.trim())return toast("Please describe your "+supCat.toLowerCase()+" first");
+  S.tickets.unshift({id:"t"+Date.now(),cat:supCat,text:supText.trim(),img:supImg?supImg.data:null,ts:Date.now()});
+  S.tickets=S.tickets.slice(0,20);
+  supText="";supImg=null;sv();rd();toast("Sent! Thank you for your feedback");
+}
 else if(a=="go"){v=b.dataset.k;arm="";rd()}
 else if(a=="nw"){S.cur=null;v="d";sv();rd()}
 else if(a=="ex")(v=="a"?askAI:send)(b.dataset.t);
@@ -493,12 +570,17 @@ else if(a=="cl"){if(arm=="all"){localStorage.removeItem(KEY);location.reload()}e
 else if(a=="pl"){const k=b.dataset.k;S.sub.plan=k;S.sub.left=k=="free"?12:PL[k].s;sv();rd();toast(k=="free"?"Plan cancelled (simulated)":"Free trial started (simulated)")}});
 document.addEventListener("input",e=>{const t=e.target,a=t.dataset.a;
 if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}
+else if(a=="supt"){supText=t.value}
 else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}
 else if(a=="sq"){sq=t.value;$("#sl").innerHTML=sl()}
 else if(a=="hq"){hq=t.value;$("#hl").innerHTML=hl()}
 else if(a=="nq"){nq=t.value;$("#nl").innerHTML=nl()}
 else if(a=="pe"){each(t.dataset.id,l=>l.pitch=t.value);sv()}});
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}else if(t.dataset.a=="st"){each(t.dataset.id,l=>{if(l.status)l.status=t.value});sv();toast("Status updated")}else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}});
+document.addEventListener("change",async e=>{const t=e.target;
+if(t.id=="sp-fi"){const f=t.files&&t.files[0];t.value="";if(!f)return;try{const data=await shrinkImg(f);supImg={name:f.name,data};rd()}catch(_){toast("Could not read screenshot")}}
+else if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}
+else if(t.dataset.a=="st"){each(t.dataset.id,l=>{if(l.status)l.status=t.value});sv();toast("Status updated")}
+else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}});
 document.addEventListener("submit",e=>{
   if(e.target.id!="au-form")return;
   e.preventDefault();
