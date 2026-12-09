@@ -215,7 +215,7 @@ function vD(){const c=cur();if(!c||!c.msgs.length)return vHome2();return vChat()
 
 /* Dual-engine chat router: Lead discovery routes to TinyFishProvider; general AI queries route to Gemini backend */
 let THINK=false,DK=null,LS=false;
-$("#cp").innerHTML=`<div class="cmp"><div id="ch"></div><small id="credit-hint" class="mu" aria-live="polite">Search or AI reply · 1 credit</small><textarea id="qi" dir="auto" rows="1" placeholder="Ask Dealping anything…"></textarea><div class="crow"><div class="crow-l"><button type="button" class="ci" data-a="pp" aria-label="Upload a photo or document" title="Upload">${IC('<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>')}</button><button type="button" class="ci" data-a="pc" aria-label="Camera" title="Camera">${IC('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}</button><button type="button" class="ci" id="mic" data-a="mic" aria-label="Voice input" title="Voice input" hidden>${IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button></div><div class="crow-r"><button type="button" class="btn" data-a="th" aria-pressed="false" title="Optional detailed AI analysis (5 credits)">Analysis</button><button class="ci go" aria-label="Send" title="Send">${IC('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button></div></div><input type="file" id="fi" multiple hidden></div>`;
+$("#cp").innerHTML=`<div class="cmp"><div id="ch"></div><textarea id="qi" dir="auto" rows="1" placeholder="Ask Dealping anything…"></textarea><div class="crow"><div class="crow-l"><button type="button" class="ci" data-a="pp" aria-label="Upload a photo or document" title="Upload">${IC('<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>')}</button><button type="button" class="ci" data-a="pc" aria-label="Camera" title="Camera">${IC('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}</button><button type="button" class="ci" id="mic" data-a="mic" aria-label="Voice input" title="Voice input" hidden>${IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button></div><div class="crow-r"><select class="ci mode" data-a="mode" aria-label="Analysis mode" title="Analysis mode"><option value="auto"${THINK?"":" selected"}>Auto · 1 credit</option><option value="deep"${THINK?" selected":""}>Deep Analysis · 5 credits</option></select><button class="ci go" aria-label="Send" title="Send">${IC('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button></div></div><small id="credit-hint" class="mu" aria-live="polite">Search or AI reply · 1 credit</small><input type="file" id="fi" multiple hidden></div>`;
 const syncTypingState=()=>{const q=$("#qi");document.documentElement.classList.toggle("typing",Boolean(q&&q.value.length>0))};
 const grow=()=>{const q=$("#qi");q.style.height="auto";q.style.height=Math.min(q.scrollHeight,136)+"px"};
 if(window.visualViewport){window.visualViewport.addEventListener("resize",()=>{if(document.activeElement&&document.activeElement.id=="qi"){const m=$("#mn");if(m)m.scrollTop=m.scrollHeight}});}
@@ -248,7 +248,7 @@ function routeChat(text,has,attachments,deep){
   if(/(?:\b(?:find|search(?: for)?|look for|discover|get me|show me)\b[^.?!]*\b(?:customers?|clients?|leads?|buyers?|prospects?|people|businesses|companies|opportunities|public (?:requests|conversations))\b)|(?:(?:گاہک|کسٹمر|کاروباری مواقع|خریدار).*(?:تلاش|ڈھونڈ|دکھا))/.test(t))return 'search';
   return deep?'analysis':'response';
 }
-function updateComposer(){const q=$("#qi"),label=$("#credit-hint"),btn=$("#cp [data-a=th]");if(!q||!label||!btn)return;const route=routeChat(q.value,Boolean(cur()?.pool?.length),Boolean(att.length),THINK);label.textContent=!q.value.trim()&&!att.length?(THINK?'Detailed analysis · 5 credits':'Search or AI reply · 1 credit'):(route==='filter'?'Local filter · free':route==='analysis'?'Detailed analysis · 5 credits':route==='search'||route==='more'?'Opportunity search · 1 credit':'AI reply · 1 credit');btn.classList.toggle('on',THINK);btn.setAttribute('aria-pressed',String(THINK));btn.textContent=THINK?'Analysis on':'Analysis';}
+function updateComposer(){const q=$("#qi"),label=$("#credit-hint"),sel=$("#cp [data-a=mode]");if(!q||!label||!sel)return;const route=routeChat(q.value,Boolean(cur()?.pool?.length),Boolean(att.length),THINK);label.textContent=!q.value.trim()&&!att.length?(THINK?'Deep Analysis · 5 credits':'Search or AI reply · 1 credit'):(route==='filter'?'Local filter · free':route==='analysis'?'Deep Analysis · 5 credits':route==='search'||route==='more'?'Opportunity search · 1 credit':'AI reply · 1 credit');sel.value=THINK?'deep':'auto';}
 
 /* Kinetic Aurora Thinking & Live Lead-Scan UI */
 const THINK_STAGES={
@@ -515,7 +515,7 @@ else if(a=="sh")shs();
 else if(a=="pc"){cls();const f=$("#fi");f.accept="image/*";f.setAttribute("capture","environment");f.click()}
 else if(a=="pp"){cls();const f=$("#fi");f.accept="image/*,.txt,.md,.csv,.json,.html";f.click()}
 else if(a=="pd"){cls();const f=$("#fi");f.accept=".txt,.md,.csv,.json,.html";f.click()}
-else if(a=="th"){THINK=!THINK;updateComposer()}
+else if(a=="mode"){THINK=b.value==="deep";updateComposer()}
 else if(a=="mic"){if(!DK)return;if(LS)DK.stop();else DK.start().catch(()=>toast("Voice input isn’t available"))}
 else if(a=="mc")copy(cur().msgs[+b.dataset.i].t,"Reply copied");
 else if(a=="ms"){const t=cur().msgs[+b.dataset.i].t;S.notes.unshift({id:crypto.randomUUID(),title:ttl(t),body:t,kind:"Document",ts:Date.now()});sv();toast("Saved to Notes")}
@@ -550,6 +550,7 @@ else if(a=="hq"){hq=t.value;$("#hl").innerHTML=hl()}
 else if(a=="nq"){nq=t.value;$("#nl").innerHTML=nl()}
 else if(a=="pe"){each(t.dataset.id,l=>l.pitch=t.value);sv()}});
 document.addEventListener("change",async e=>{const t=e.target;
+if(t.dataset.a=="mode"){THINK=t.value==="deep";updateComposer();return;}
 if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}
 else if(t.dataset.a=="st"){each(t.dataset.id,l=>{if(l.status)l.status=t.value});sv();toast("Status updated")}
 else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}});
