@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Dealping</title>
-  <meta name="description" content="Dealping is an AI-powered lead discovery and outreach platform. Describe the customers you want to find live buying signals, match reasons, and tailored outreach messages.">
+  <title>Dealping — AI-Powered Social Listening &amp; Web Intelligence</title>
+  <meta name="description" content="Discover public online conversations on demand, understand possible buying intent, and generate contextual AI responses.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
@@ -17,7 +17,7 @@
       <button type="button" class="mb" id="at" data-a="at" aria-label="Attach a file" hidden>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/></svg>
       </button>
-      <input id="qi" placeholder="Describe the customers you want…" autocomplete="off">
+      <input id="qi" placeholder="Discover public conversations…" autocomplete="off">
       <input type="file" id="fi" multiple hidden>
       <button class="btn pri" aria-label="Search">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -32,6 +32,7 @@
     <aside id="sb"></aside>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="/api/config"></script>
   <script src="browser-cloud.js"></script>
   <script src="browser-auth.js"></script>
   <script src="app.js"></script>

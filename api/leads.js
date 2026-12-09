@@ -508,40 +508,12 @@ function sortLeads(leads) {
   });
 }
 
-function makeAbortSignal(timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return { signal: controller.signal, clear: () => clearTimeout(timer) };
-}
-
-async function fetchWithRetry(url, options, { timeoutMs = 18000, retries = 1 } = {}) {
-  let lastError;
-
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    const timeout = makeAbortSignal(timeoutMs);
-    let response;
-
-    try {
-      response = await fetch(url, { ...options, signal: timeout.signal });
-    } catch (error) {
-      lastError = error;
-      timeout.clear();
-      if (attempt === retries) break;
-      await new Promise(resolve => setTimeout(resolve, 350 * (attempt + 1)));
-      continue;
-    }
-
-    timeout.clear();
-    if (response.ok) return response;
-
-    const responseText = await response.text().catch(() => '');
-    lastError = new Error(`Provider returned HTTP ${response.status}: ${responseText.slice(0, 180)}`);
-    const retryable = response.status === 429 || response.status >= 500;
-    if (!retryable || attempt === retries) throw lastError;
-    await new Promise(resolve => setTimeout(resolve, 350 * (attempt + 1)));
-  }
-
-  throw lastError || new Error('Provider request failed.');
+// The platform hard limit is 60s. Reserve time for the credit settlement RPC.
+function providerBudget(deadline,cap){const ms=Math.min(cap,deadline-Date.now()-12000);if(ms<1000)throw new Error('Provider time budget exhausted');return ms;}
+async function fetchProviderJson(url,options,deadline,cap){
+  const response=await fetch(url,{...options,signal:AbortSignal.timeout(providerBudget(deadline,cap))});
+  if(!response.ok)throw new Error(`Provider returned HTTP ${response.status}`);
+  return response.json();
 }
 
 function buildSearchQueries(service, location, sourceFilter) {
@@ -563,7 +535,7 @@ function buildSearchQueries(service, location, sourceFilter) {
   ];
 }
 
-async function callTinyFishQuery(apiKey, baseUrl, query, location) {
+async function callTinyFishQuery(apiKey, baseUrl, query, location, deadline) {
   const params = new URLSearchParams({ query, language: 'en' });
   if (location && /^[A-Za-z]{2}$/.test(location.trim())) {
     params.set('location', location.trim().toUpperCase());
@@ -580,18 +552,14 @@ async function callTinyFishQuery(apiKey, baseUrl, query, location) {
   const attemptId = cleanText(process.env.TINYFISH_RUNTIME_ATTEMPT_ID, 120);
   if (attemptId) headers['X-TF-Connect-Attempt-Id'] = attemptId;
 
-  const response = await fetchWithRetry(`${baseUrl}?${params.toString()}`, {
-    method: 'GET',
-    headers
-  });
-
-  const data = await response.json();
-  if (!data || typeof data !== 'object') return [];
-  const results = data.results || data.leads || data.items || data.data || [];
-  return Array.isArray(results) ? results : [];
+  const data = await fetchProviderJson(`${baseUrl}?${params.toString()}`, {method:'GET',headers},deadline,10000);
+  if(!data||typeof data!=='object')throw new Error('Invalid provider response');
+  const results=data.results??data.leads??data.items??data.data;
+  if(!Array.isArray(results))throw new Error('Invalid provider results');
+  return results;
 }
 
-async function searchWithTinyFish({ service, location, filters }) {
+async function searchWithTinyFish({ service, location, filters, deadline }) {
   const apiKey = cleanText(process.env.TINYFISH_API_KEY, 500);
   if (!apiKey || apiKey.includes('...')) return { status: 'not_configured', leads: [] };
 
@@ -600,7 +568,7 @@ async function searchWithTinyFish({ service, location, filters }) {
   const queries = buildSearchQueries(service, location, sourceFilter);
 
   const settled = await Promise.allSettled(
-    queries.map(query => callTinyFishQuery(apiKey, baseUrl, query, location))
+    queries.map(query => callTinyFishQuery(apiKey, baseUrl, query, location, deadline))
   );
 
   const raw = [];
@@ -661,7 +629,7 @@ function getGroundedUrlIdentities(candidate) {
   return identities;
 }
 
-async function searchWithGeminiGround({ service, location, limit, page, filters }) {
+async function searchWithGeminiGround({ service, location, limit, page, filters, deadline }) {
   const apiKey = cleanText(process.env.GEMINI_API_KEY, 500);
   if (!apiKey) return { status: 'not_configured', leads: [] };
 
@@ -687,7 +655,7 @@ Return ONLY valid JSON in this shape:
   const endpoint = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`);
   endpoint.searchParams.set('key', apiKey);
 
-  const response = await fetchWithRetry(endpoint.toString(), {
+  const data = await fetchProviderJson(endpoint.toString(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -698,16 +666,14 @@ Return ONLY valid JSON in this shape:
         maxOutputTokens: 4096
       }
     })
-  }, { timeoutMs: 25000, retries: 1 });
-
-  const data = await response.json();
+  }, deadline, 25000);
   const candidate = data?.candidates?.[0];
   const rawText = (candidate?.content?.parts || []).map(part => part.text || '').join('');
   const parsed = extractJsonObject(rawText);
   const groundedUrlIdentities = getGroundedUrlIdentities(candidate);
 
   if (!parsed || !Array.isArray(parsed.leads)) {
-    return { status: 'ok', leads: [] };
+    throw new Error('Invalid grounding response');
   }
 
   const leads = normalizeLeads(parsed.leads, service, location, {
@@ -805,7 +771,8 @@ function responseMeta({ service, location, limit, page, providers, candidatesCol
 }
 
 module.exports = async function handler(req, res) {
-  let requestId = crypto.randomUUID();
+  const deadline=Date.now()+55000;
+  let requestId;
   const corsAllowed = applyCors(req, res);
 
   if (!corsAllowed) {
@@ -816,10 +783,13 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed', requestId });
   }
 
+  let user;
+  try {user=await dpServer.requireUser(req);}catch(error){return dpServer.sendError(res,error);}
   let input;
   try {
     const body = parseRequestBody(req.body);
-    if (body.requestId !== undefined) {
+    if(Buffer.byteLength(JSON.stringify(body),'utf8')>20000)return res.status(413).json({error:'Search request is too large.'});
+    {
       if (typeof body.requestId !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(body.requestId)) throw Error('Invalid request ID.');
       requestId = body.requestId.toLowerCase();
     }
@@ -828,18 +798,26 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: error.message, requestId });
   }
 
-  let user, reservation;
+  let reservation;
   const { service, location, page, filters } = input;
   let limit=input.limit;
   try {
-    user=await dpServer.requireUser(req);
     if(!process.env.TINYFISH_API_KEY && !process.env.GEMINI_API_KEY) return res.status(503).json({error:'No lead-search provider is configured.'});
-    reservation=await dpServer.reserve(user.id,requestId,JSON.stringify({service,location,page,filters}).slice(0,4000));
-    if(!reservation.accepted)return res.status(429).json({error:'You have used all your searches.',remaining:0});
-    if(!reservation.new)return res.status(409).json({error:'Request already reserved.'});
-    limit=Math.min(limit,reservation.lead_limit);
+    reservation=await dpServer.reserveCredits(user.id,requestId,'search',{service,location,page,filters,limit:Math.min(limit,5)});
+    if(!reservation.accepted)return res.status(429).json({error:'Insufficient search credits.',requestId,remaining:reservation.balance});
+    if(!reservation.new)return res.status(409).json({error:'Request already processed or reserved. Check your wallet.',requestId,remaining:reservation.balance});
+    limit=Math.min(limit,5);
   }catch(error){return dpServer.sendError(res,error);}
   let completed=false;
+  async function refund(){
+    completed=true;
+    try{return await dpServer.settleCredits(user.id,requestId,'failed');}
+    catch(e){console.error('[Dealping] Refund pending',requestId,e.message);return null;}
+  }
+  async function failure(status,body){
+    const settled=await refund();
+    return res.status(status).json({...body,requestId,...(settled?{remaining:settled.balance,creditStatus:'refunded'}:{creditStatus:'pending_review'})});
+  }
   const offset = page * limit;
   const targetPoolSize = offset + limit;
   const providers = { tinyfish: 'not_configured', gemini: 'not_configured' };
@@ -848,7 +826,7 @@ module.exports = async function handler(req, res) {
 
   try {
     try {
-      tinyFishResult = await searchWithTinyFish({ service, location, filters });
+      tinyFishResult = await searchWithTinyFish({ service, location, filters, deadline });
       providers.tinyfish = tinyFishResult.status;
     } catch (error) {
       providers.tinyfish = 'error';
@@ -867,7 +845,7 @@ module.exports = async function handler(req, res) {
           location,
           limit: missing,
           page,
-          filters
+          filters, deadline
         });
         providers.gemini = geminiResult.status;
       } catch (error) {
@@ -882,24 +860,26 @@ module.exports = async function handler(req, res) {
     const configuredProviders = Object.values(providers).filter(status => status !== 'not_configured');
 
     if (!configuredProviders.length) {
-      return res.status(503).json({
+      return await failure(503,{
         error: 'No lead-search provider is configured. Add TINYFISH_API_KEY or GEMINI_API_KEY.',
         requestId
       });
     }
 
     if (!pageLeads.length && configuredProviders.every(status => status === 'error')) {
-      return res.status(502).json({
-        error: 'Lead search providers are temporarily unavailable. Please retry.',
+      return await failure(502,{
+        error: 'Opportunity search providers are temporarily unavailable. Please retry.',
         requestId,
         meta: responseMeta({ service, location, limit, page, providers, candidatesCollected: 0, shown: 0 })
       });
     }
 
-    await dpServer.finish(user.id,reservation.search_id,'succeeded',pageLeads);
+    // Once settlement starts, an uncertain response must not trigger a conflicting refund.
     completed=true;
+    const settled=await dpServer.settleCredits(user.id,requestId,'succeeded');
     return res.status(200).json({
       leads: pageLeads,
+      remaining: settled.balance,
       meta: responseMeta({
         service,
         location,
@@ -914,8 +894,7 @@ module.exports = async function handler(req, res) {
     });
   } catch (error) {
     console.error(`[Dealping ${requestId}] Unexpected lead API error:`, error.message);
-    return res.status(500).json({ error: 'Unexpected server error in /api/leads.', requestId });
-  } finally {
-    if(!completed)await dpServer.finish(user.id,reservation.search_id,'failed').catch(()=>{});
+    if(!completed)return await failure(500,{error:'Opportunity search failed.'});
+    return res.status(503).json({error:'Credit settlement could not be confirmed. Check your wallet before retrying.',requestId,creditStatus:'pending_review'});
   }
 };
