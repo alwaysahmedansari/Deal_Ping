@@ -1,0 +1,9 @@
+{
+  "name": "dealping-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dealping AI Lead Discovery & Outreach Serverless Backend",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
