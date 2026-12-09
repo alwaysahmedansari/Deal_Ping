@@ -103,7 +103,8 @@ nav button{border-radius:20px;padding:8px 2px}nav button.on{background:var(--bg)
 :root{--gp:#e0d0fb;--gb:#c9d9fb}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0a0b;--sf:#1b1b1e;--tx:#f4f4f6;--mu:#8e8e96;--bd:#2a2a2e;--gp:#6d34c7;--gb:#2748b8}}
 :root[data-theme="dark"]{--bg:#0a0a0b;--sf:#1b1b1e;--tx:#f4f4f6;--mu:#8e8e96;--bd:#2a2a2e;--gp:#6d34c7;--gb:#2748b8}
-body{background:linear-gradient(180deg,var(--g,var(--gp)) 0,var(--bg) 340px) no-repeat,var(--bg)}
+body{position:relative;background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:340px;background:linear-gradient(180deg,var(--g,var(--gp)) 0,transparent 100%);pointer-events:none;z-index:-1;opacity:1;transition:opacity 1.1s ease}
 .mb{background:none}
 .hi{font-size:34px;line-height:1.1;font-weight:500;letter-spacing:-.03em;margin:26px 0 54px}.hi span{color:var(--lv)}
 .br{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:12px}.br small{margin-left:auto;color:var(--mu);font-weight:400}
@@ -116,12 +117,27 @@ body{background:linear-gradient(180deg,var(--g,var(--gp)) 0,var(--bg) 340px) no-
 .aib{background:none;padding:0;border-radius:0;max-width:100%;margin:8px 0}
 .aib:before{content:"Dealping AI";display:block;font-weight:600;margin-bottom:4px}
 .ar{display:flex;gap:6px;margin:8px 0 14px}.ar button{border:0;background:none;color:var(--mu);padding:6px;display:grid;place-items:center}
-.cmp{background:var(--sf);border:0;box-shadow:none;border-radius:26px;padding:6px 8px 6px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.cmp{background:var(--sf);border:1px solid transparent;box-shadow:none;border-radius:26px;padding:6px 8px 6px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:2px}
 .crow{display:contents}
 #qi{flex:1;width:auto;min-width:0;padding:10px 0}
 #ch{width:100%;padding-top:6px}
 #cp .ci{width:38px;height:38px;border:0;background:none;color:var(--tx)}
 #cp .ci.go{background:var(--ac);color:var(--ob)}
+
+/* Smooth transitions & distraction-free white typing state */
+body,.cmp,.sc,.rw,.hi span,.b,.bar i,#cp .chip.on,.sc i{transition:background-color 1.1s ease,color 1.1s ease,border-color 1.1s ease,box-shadow .4s ease}
+:root.typing body::before{opacity:0}
+:root.typing{--lm:#eef0f3;--lv:#6b7280}
+:root.typing .cmp{background:#ffffff;border-color:#d5d9e2;box-shadow:0 6px 24px rgba(0,0,0,.07)}
+:root.typing .sc,:root.typing .rw{background:#f8f9fb}
+@media(prefers-color-scheme:dark){
+  :root.typing:not([data-theme="light"]){--lm:#26262a;--lv:#a1a1aa}
+  :root.typing:not([data-theme="light"]) .cmp{background:#18181b;border-color:rgba(255,255,255,.24);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  :root.typing:not([data-theme="light"]) .sc,:root.typing:not([data-theme="light"]) .rw{background:#151518}
+}
+:root.typing[data-theme="dark"]{--lm:#26262a;--lv:#a1a1aa}
+:root.typing[data-theme="dark"] .cmp{background:#18181b;border-color:rgba(255,255,255,.24);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+:root.typing[data-theme="dark"] .sc,:root.typing[data-theme="dark"] .rw{background:#151518}
 </style></head><body>
 <div id="app"><header id="hd"></header><main id="mn"></main>
 <form id="cp"><button type="button" class="mb" id="at" data-a="at" aria-label="Attach a file" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/></svg></button><input id="qi" placeholder="Describe the customers you want…" autocomplete="off"><input type="file" id="fi" multiple hidden><button class="btn pri" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
@@ -130,7 +146,7 @@ body{background:linear-gradient(180deg,var(--g,var(--gp)) 0,var(--bg) 340px) no-
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KEY="dealping.v1",ST=["New","Contacted","Replied","Converted","Archived"];
 const PL={free:{n:"Free demo",s:15,l:5},starter:{n:"Starter",s:50,l:10,p:"$9 / month · Rs. 1,500",f:["50 searches / month","10 leads / search"]},pro:{n:"Pro",s:200,l:20,p:"$19 / month · Rs. 3,500",f:["200 searches / month","20 leads / search","Live alerts"]},unlimited:{n:"Unlimited",s:1e9,l:30,p:"$39 / month · Rs. 7,500",f:["Unlimited searches (fair usage)","30 leads / search","Auto-copy pitch"]}};
-const D={convs:[],saved:[],cur:null,sub:{plan:"free",left:12},p:{name:"",email:"",info:"",lang:"English",tone:"Friendly",len:"Short",biz:"",desc:"",sig:"",time:"any",loc:"",src:"Any",rel:"0",n_new:true,n_fresh:false,n_daily:false,n_mail:true,hist:true,mode:"system",a1:"#c6f432",a2:"#e4c9fb"},notes:[],ai:[]};
+const D={convs:[],saved:[],cur:null,sub:{plan:"free",left:12},p:{name:"",email:"",info:"",lang:"English",tone:"Friendly",len:"Short",biz:"",desc:"",sig:"",time:"any",loc:"",src:"Any",rel:"0",n_new:true,n_fresh:false,n_daily:false,n_mail:true,hist:true,mode:"system",autoColor:true,a1:"#c6f432",a2:"#e4c9fb"},notes:[],ai:[]};
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 S={...D,...S};S.p={...D.p,...S.p};S.sub={...D.sub,...S.sub};
 const sv=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.p.hist?S:{...S,convs:[],cur:null}))}catch(e){}};
@@ -198,9 +214,11 @@ function vD(){const c=cur();if(!c||!c.msgs.length)return vHome2();return vChat()
 /* One chat, two engines. Lead search goes to `provider` (TinyFish slot, demo data for now). General questions go to ask(), which currently uses the Claude runtime this page can reach. A different model such as Gemini would replace ask() and needs a server-side key, never one stored in this page. */
 let LEADS_ON=false,THINK=false,DK=null,LS=false;
 $("#cp").innerHTML=`<div class="cmp"><div id="ch"></div><textarea id="qi" rows="1" placeholder="Ask or find customers…"></textarea><div class="crow"><button type="button" class="ci" data-a="pp" aria-label="Upload a photo or document">${IC('<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>')}</button><button type="button" class="ci" data-a="pc" aria-label="Camera">${IC('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}</button><button type="button" class="ci" id="mic" data-a="mic" aria-label="Voice input" hidden>${IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>')}</button><button class="ci go" aria-label="Send">${IC('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button></div><input type="file" id="fi" multiple hidden></div>`;
+const syncTypingState=()=>{const q=$("#qi");document.documentElement.classList.toggle("typing",Boolean(q&&q.value.length>0))};
 const grow=()=>{const q=$("#qi");q.style.height="auto";q.style.height=Math.min(q.scrollHeight,120)+"px"};
-$("#qi").addEventListener("input",grow);$("#qi").addEventListener("keydown",e=>{if(e.key=="Enter"&&!e.shiftKey&&matchMedia("(hover:hover)").matches){e.preventDefault();$("#cp").requestSubmit()}});
-window.claude?.use("dictation").then(d=>{DK=d;if(d){$("#mic").hidden=false;d.onFinal(({text})=>{const q=$("#qi");q.value=(q.value+" "+text).trim();grow()});d.onState(({state})=>{LS=state=="listening";$("#mic").classList.toggle("on",LS)})}}).catch(()=>{});
+$("#qi").addEventListener("input",()=>{grow();syncTypingState()});
+$("#qi").addEventListener("keydown",e=>{if(e.key=="Enter"&&!e.shiftKey&&matchMedia("(hover:hover)").matches){e.preventDefault();$("#cp").requestSubmit()}});
+window.claude?.use("dictation").then(d=>{DK=d;if(d){$("#mic").hidden=false;d.onFinal(({text})=>{const q=$("#qi");q.value=(q.value+" "+text).trim();grow();syncTypingState()});d.onState(({state})=>{LS=state=="listening";$("#mic").classList.toggle("on",LS)})}}).catch(()=>{});
 const chips=()=>{const e=$("#ch");if(e)e.innerHTML=att.map((a,i)=>`<span class="b">${esc(a.name)} <button type="button" class="lnk" data-a="ar" data-i="${i}" aria-label="Remove">✕</button></span>`).join("")};
 const isLead=(T,has)=>LEADS_ON||/\b(find|search|look for|looking for|discover|get me|show me)\b[^.?!]*\b(customers?|clients?|leads?|buyers?|prospects?|people|businesses|companies|opportunities)\b/.test(T)||(has&&T.length<60&&/\b(only|just|fresh|latest|recent|highly relevant|most relevant|show all|clear filters|more|like these|shorter|longer|brief|detailed|professional|friendly|direct)\b/.test(T));
 const aiMsg=(m,i)=>`<div class="aib${m.err?" wn":""}"><div ${m.pend?'id="pa"':""}>${m.t?md(m.t):m.pend&&!busy?"Interrupted. Ask again.":"Thinking…"}</div>${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}${m.pend||m.err?"":`<div class="ar">${[["mc","Copy",'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'],["ms","Save to Notes",P.s],["mw","Download as Word file",'<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>']].map(([a,l,p])=>`<button data-a="${a}" data-i="${i}" aria-label="${l}" title="${l}">${IC(p)}</button>`).join("")}</div>`}</div>`;
@@ -215,8 +233,44 @@ catch(e){bot.err=1;bot.t=({na:"The AI isn’t available here. Open this page fro
 delete bot.pend;busy=false}
 let att=[],aiBusy=false,nq="",NE=null;const prem=()=>S.sub.plan!="free";
 const ACC=[["Lime","#c6f432","#e4c9fb"],["Ocean","#7dd3fc","#c7d2fe"],["Sunset","#fdba74","#fbcfe8"],["Mint","#6ee7b7","#fde68a"]];
-function applyTheme(){const r=document.documentElement,p=S.p;if(p.mode=="light"||p.mode=="dark")r.dataset.theme=p.mode;else delete r.dataset.theme;r.style.setProperty("--lm",p.a1);r.style.setProperty("--lv",p.a2)}if(!S.p.v2){S.p.v2=1;S.p.mode="dark"}applyTheme();
-function thm(){const p=S.p;return`<div class="card"><b>Theme</b><div class="row" style="margin:10px 0">${["system","light","dark"].map(m=>`<button class="btn${p.mode==m?" pri":""}" data-a="tm" data-k="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join("")}</div><p class="mu">Accent colors</p><div class="row">${ACC.map(([n,a,b])=>`<button class="sw" data-a="ac" data-k="${a}|${b}" aria-label="${n}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)${p.a1==a?";outline:2px solid var(--tx)":""}"></button>`).join("")}${prem()?`<label class="mu" style="margin:0">Custom <input type="color" data-a="cc" value="${p.a1}" style="width:48px;height:34px;padding:2px"></label>`:`<span class="mu">Custom color: premium</span>`}</div></div>`}
+const isDark=()=>S.p.mode=="dark"||(S.p.mode=="system"&&matchMedia("(prefers-color-scheme:dark)").matches);
+let driftTimer=null,lastFrame=0;
+function paintCalmColors(now){
+  if(!S.p.autoColor)return;
+  if(!document.documentElement.classList.contains("typing")&&now-lastFrame>65){
+    lastFrame=now;
+    const r=document.documentElement,dk=isDark();
+    const h=238+Math.sin(now/7000)*38;
+    if(dk){
+      r.style.setProperty("--gp",`hsl(${h.toFixed(1)},56%,36%)`);
+      r.style.setProperty("--gb",`hsl(${(h-18).toFixed(1)},58%,34%)`);
+      r.style.setProperty("--lv",`hsl(${(h+12).toFixed(1)},85%,84%)`);
+      r.style.setProperty("--lm",`hsl(${(h-28).toFixed(1)},78%,74%)`);
+    }else{
+      r.style.setProperty("--gp",`hsl(${h.toFixed(1)},78%,89%)`);
+      r.style.setProperty("--gb",`hsl(${(h-18).toFixed(1)},76%,88%)`);
+      r.style.setProperty("--lv",`hsl(${(h+12).toFixed(1)},74%,85%)`);
+      r.style.setProperty("--lm",`hsl(${(h-28).toFixed(1)},72%,80%)`);
+    }
+  }
+  driftTimer=requestAnimationFrame(paintCalmColors);
+}
+function applyTheme(){
+  const r=document.documentElement,p=S.p;
+  if(p.mode=="light"||p.mode=="dark")r.dataset.theme=p.mode;else delete r.dataset.theme;
+  cancelAnimationFrame(driftTimer);
+  if(p.autoColor&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+    lastFrame=0;
+    driftTimer=requestAnimationFrame(paintCalmColors);
+  }else{
+    r.style.removeProperty("--gp");
+    r.style.removeProperty("--gb");
+    r.style.setProperty("--lm",p.a1);
+    r.style.setProperty("--lv",p.a2);
+  }
+}
+applyTheme();
+function thm(){const p=S.p;return`<div class="card"><b>Theme</b><div class="row" style="margin:10px 0">${["system","light","dark"].map(m=>`<button class="btn${p.mode==m?" pri":""}" data-a="tm" data-k="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join("")}</div><p class="mu">Accent colors</p><div class="row"><button class="btn${p.autoColor?" pri":""}" data-a="au">Auto (Calm)</button>${ACC.map(([n,a,b])=>`<button class="sw" data-a="ac" data-k="${a}|${b}" aria-label="${n}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)${!p.autoColor&&p.a1==a?";outline:2px solid var(--tx)":""}"></button>`).join("")}${prem()?`<label class="mu" style="margin:0">Custom <input type="color" data-a="cc" value="${p.a1}" style="width:48px;height:34px;padding:2px"></label>`:`<span class="mu">Custom color: premium</span>`}</div></div>`}
 const md=t=>"<p>"+esc(t).replace(/^### (.*)$/gm,"<h4>$1</h4>").replace(/^#{1,2} (.*)$/gm,"<h3>$1</h3>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^[-*] (.*)$/gm,"<li>$1</li>").replace(/(<li>.*<\/li>\n?)+/g,m=>"<ul>"+m+"</ul>").replace(/\n{2,}/g,"</p><p>").replace(/\n/g,"<br>")+"</p>";
 const ttl=t=>(String(t).split("\n").find(x=>x.trim())||"document").replace(/[#*`\\/:?"<>|]/g,"").trim().slice(0,40)||"document";
 async function dl(n,t,ty){const d=await window.claude?.use("downloads").catch(()=>null);if(!d)return toast("Downloads aren’t available here");try{await d.save({filename:n,data:new Blob([t],{type:ty||"text/plain"})});toast("Download ready")}catch(e){toast(e&&e.code=="declined"?"Download cancelled":"Download failed")}}
@@ -269,7 +323,8 @@ else if(a=="x")cls();
 else if(a=="mn"){sbr();$("#sbw").classList.add("on")}
 else if(a=="sx")$("#sbw").classList.remove("on");
 else if(a=="tm"){S.p.mode=b.dataset.k;applyTheme();sv();rd()}
-else if(a=="ac"){[S.p.a1,S.p.a2]=b.dataset.k.split("|");applyTheme();sv();rd()}
+else if(a=="au"){S.p.autoColor=!S.p.autoColor;applyTheme();sv();rd()}
+else if(a=="ac"){S.p.autoColor=false;[S.p.a1,S.p.a2]=b.dataset.k.split("|");applyTheme();sv();rd()}
 else if(a=="at"){$("#fi").accept="image/*,.txt,.md,.csv,.json,.html";$("#fi").click()}
 else if(a=="nu"){$("#fi").accept=".txt,.md,.csv,.json,.html";$("#fi").click()}
 else if(a=="ar"){att.splice(+b.dataset.i,1);rd()}
@@ -312,9 +367,9 @@ if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}
 else if(a=="sq"){sq=t.value;$("#sl").innerHTML=sl()}
 else if(a=="hq"){hq=t.value;$("#hl").innerHTML=hl()}
 else if(a=="nq"){nq=t.value;$("#nl").innerHTML=nl()}
-else if(a=="cc"){S.p.a1=t.value;S.p.a2="color-mix(in srgb,"+t.value+" 40%,white)";applyTheme();sv()}
+else if(a=="cc"){S.p.autoColor=false;S.p.a1=t.value;S.p.a2="color-mix(in srgb,"+t.value+" 40%,white)";applyTheme();sv()}
 else if(a=="pe"){each(t.dataset.id,l=>l.pitch=t.value);sv()}});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.a=="st"){each(t.dataset.id,l=>{if(l.status)l.status=t.value});sv();toast("Status updated")}else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}});
-$("#cp").addEventListener("submit",e=>{e.preventDefault();const i=$("#qi"),t=i.value;i.value="";grow();send(t)});
+$("#cp").addEventListener("submit",e=>{e.preventDefault();const i=$("#qi"),t=i.value;i.value="";grow();syncTypingState();send(t)});
 rd();
 </script></body></html>
