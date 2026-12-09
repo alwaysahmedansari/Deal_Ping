@@ -196,3 +196,240 @@ body,.cmp,.sc,.rw,.hi span,.b,.bar i,#cp .chip.on,.sc i{transition:background-co
 :root.typing[data-theme="dark"]{--lm:#26262a;--lv:#a1a1aa}
 :root.typing[data-theme="dark"] .cmp{background:#18181b;border-color:rgba(255,255,255,.24);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 :root.typing[data-theme="dark"] .sc,:root.typing[data-theme="dark"] .rw{background:#151518}
+
+/* ==========================================================================
+   Dealping Kinetic Aurora Thinking & Live Lead-Scan Animation (60fps GPU)
+   ========================================================================== */
+.dp-think{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  gap:15px;
+  padding:16px 18px;
+  margin:10px 0 14px;
+  border-radius:22px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--sf) 88%,var(--gp) 12%),var(--sf));
+  border:1px solid color-mix(in srgb,var(--bd) 70%,var(--dot,#6d5dfc) 30%);
+  box-shadow:0 10px 30px -12px rgba(109,93,252,.18),inset 0 1px 0 rgba(255,255,255,.55);
+  overflow:hidden;
+  animation:dpThinkIn .55s cubic-bezier(.22,1,.36,1) both;
+}
+.dp-think::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.35) 50%,transparent 75%);
+  background-size:220% 100%;
+  animation:dpCardSheen 3.8s cubic-bezier(.4,0,.2,1) infinite;
+  pointer-events:none;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .dp-think{
+    box-shadow:0 12px 34px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  :root:not([data-theme="light"]) .dp-think::after{
+    background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.06) 50%,transparent 75%);
+    background-size:220% 100%;
+  }
+}
+:root[data-theme="dark"] .dp-think{
+  box-shadow:0 12px 34px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+}
+:root[data-theme="dark"] .dp-think::after{
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.06) 50%,transparent 75%);
+  background-size:220% 100%;
+}
+
+/* Luminous Morphing Aurora Orb + Orbital Rings */
+.dp-orb-wrap{
+  position:relative;
+  width:46px;
+  height:46px;
+  flex-shrink:0;
+  display:grid;
+  place-items:center;
+  margin-top:1px;
+}
+.dp-orb-halo{
+  position:absolute;
+  inset:-5px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(155,138,251,.42) 0%,rgba(198,244,50,.22) 48%,transparent 72%);
+  filter:blur(5px);
+  animation:dpHaloPulse 3.6s ease-in-out infinite;
+}
+.dp-ring{
+  position:absolute;
+  inset:1px;
+  border-radius:50%;
+  border:1.25px solid transparent;
+  pointer-events:none;
+}
+.dp-ring.r1{
+  border-top-color:rgba(124,58,237,.65);
+  border-right-color:rgba(198,244,50,.75);
+  animation:dpSpin 4.4s linear infinite;
+}
+.dp-ring.r2{
+  inset:5px;
+  border-bottom-color:rgba(59,130,246,.65);
+  border-left-color:rgba(232,121,249,.65);
+  animation:dpSpinRev 3.2s linear infinite;
+}
+.dp-spark{
+  position:absolute;
+  top:-2.5px;
+  left:50%;
+  width:5px;
+  height:5px;
+  margin-left:-2.5px;
+  border-radius:50%;
+  background:#c6f432;
+  box-shadow:0 0 8px #c6f432,0 0 14px #8b5cf6;
+}
+.dp-orb{
+  position:relative;
+  width:24px;
+  height:24px;
+  border-radius:54% 46% 42% 58% / 58% 44% 56% 42%;
+  background:conic-gradient(from 0deg,#7c3aed,#3b82f6,#c6f432,#ec4899,#7c3aed);
+  box-shadow:0 0 16px rgba(124,58,237,.45),inset 0 0 6px rgba(255,255,255,.7);
+  animation:dpOrbMorph 5.5s ease-in-out infinite,dpSpin 7s linear infinite;
+}
+.dp-orb::before{
+  content:"";
+  position:absolute;
+  inset:3px;
+  border-radius:inherit;
+  background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.88),rgba(255,255,255,.15) 55%,transparent 75%);
+}
+
+/* Radar Sonar Wave for Live Lead Discovery */
+.dp-think.leads .dp-radar{
+  position:absolute;
+  inset:2px;
+  border-radius:50%;
+  border:1.5px solid rgba(132,204,22,.75);
+  animation:dpRadarPing 2.4s cubic-bezier(.16,1,.3,1) infinite;
+}
+.dp-think.leads .dp-radar.d2{
+  animation-delay:1.2s;
+}
+
+/* Shimmer Typography & Smooth Stage Crossfade */
+.dp-think-body{
+  flex:1;
+  min-width:0;
+  position:relative;
+  z-index:1;
+}
+.dp-think-top{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:3px;
+}
+.dp-think-title{
+  font-size:14.5px;
+  font-weight:700;
+  letter-spacing:-.01em;
+  background:linear-gradient(90deg,var(--tx) 0%,var(--tx) 35%,var(--dot,#7c3aed) 50%,var(--tx) 65%,var(--tx) 100%);
+  background-size:240% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:dpTextShimmer 2.6s linear infinite;
+}
+.dp-think-badge{
+  font-size:10.5px;
+  font-weight:700;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  padding:2px 8px;
+  border-radius:99px;
+  background:var(--lm,#c6f432);
+  color:#111;
+  flex-shrink:0;
+}
+.dp-think-sub{
+  font-size:12.5px;
+  color:var(--mu);
+  line-height:1.35;
+  min-height:17px;
+  transition:opacity .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1);
+}
+.dp-think-sub.swap{
+  opacity:0;
+  transform:translateY(4px);
+}
+
+/* Fluid Silk Wave Skeleton Bars */
+.dp-waves{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-top:11px;
+}
+.dp-wave{
+  height:5px;
+  border-radius:99px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--bd) 85%,transparent) 0%,color-mix(in srgb,var(--dot,#7c3aed) 32%,var(--bd)) 50%,color-mix(in srgb,var(--bd) 85%,transparent) 100%);
+  background-size:200% 100%;
+  animation:dpWaveFlow 2.4s cubic-bezier(.4,0,.2,1) infinite;
+}
+.dp-wave.w1{width:92%}
+.dp-wave.w2{width:74%;animation-delay:.22s}
+.dp-wave.w3{width:54%;animation-delay:.44s}
+
+/* Composer Send Button Breathing State while Busy */
+#cp .ci.go.busy{
+  animation:dpBtnPulse 1.8s ease-in-out infinite;
+  opacity:.88;
+}
+
+@keyframes dpThinkIn{
+  from{opacity:0;transform:translateY(10px) scale(.98)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes dpSpin{
+  to{transform:rotate(360deg)}
+}
+@keyframes dpSpinRev{
+  to{transform:rotate(-360deg)}
+}
+@keyframes dpHaloPulse{
+  0%,100%{transform:scale(.92);opacity:.65}
+  50%{transform:scale(1.18);opacity:1}
+}
+@keyframes dpOrbMorph{
+  0%,100%{border-radius:54% 46% 42% 58% / 58% 44% 56% 42%}
+  33%{border-radius:42% 58% 55% 45% / 45% 56% 44% 55%}
+  66%{border-radius:58% 42% 46% 54% / 52% 38% 62% 48%}
+}
+@keyframes dpRadarPing{
+  0%{transform:scale(.55);opacity:.85}
+  100%{transform:scale(1.55);opacity:0}
+}
+@keyframes dpTextShimmer{
+  0%{background-position:120% 0}
+  100%{background-position:-120% 0}
+}
+@keyframes dpCardSheen{
+  0%{background-position:140% 0}
+  100%{background-position:-140% 0}
+}
+@keyframes dpWaveFlow{
+  0%{background-position:120% 0}
+  100%{background-position:-120% 0}
+}
+@keyframes dpBtnPulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(.91)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .dp-think,.dp-think::after,.dp-orb-halo,.dp-ring,.dp-orb,.dp-radar,.dp-think-title,.dp-wave,#cp .ci.go.busy{
+    animation:none!important;
+  }
+  .dp-think-title{color:var(--tx);background:none}
+}
