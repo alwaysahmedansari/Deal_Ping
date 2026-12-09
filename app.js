@@ -63,15 +63,13 @@ const TinyFishProvider={
 };
 let provider=TinyFishProvider;
 
-function parse(t){const r=/ in ([a-z][a-z ]*?)\s*[.?!]?$/i,loc=(t.match(r)||[])[1]||"";const s=t.replace(r,"").replace(/^(please\s+)?(find|show|search for|look for|get me|discover)\s+/i,"").replace(/ (customers?|clients?|people|businesses|companies|opportunities|leads) /gi,"").replace(/ (that|who|which)?\s*(are\s+)?(looking for|searching for|needs?|want) /gi,"").replace(/\s+/g," ").trim();return{svc:s||t.trim(),loc:loc.trim()}}
+function parse(t){const r=/\bin ([a-z][a-z ]*?)\s*[.?!]?$/i,loc=(t.match(r)||[])[1]||"";const s=t.replace(r,"").replace(/^(please\s+)?(find|show|search for|look for|get me|discover)\s+/i,"").replace(/\b(customers?|clients?|people|businesses|companies|opportunities|leads)\b/gi,"").replace(/\b(that|who|which)?\s*(are\s+)?(looking for|searching for|needs?|want)\b/gi,"").replace(/\s+/g," ").trim();return{svc:s||t.trim(),loc:loc.trim()}}
 function pitch(l){if(l.pitch)return l.pitch;const p=S.p,b=p.biz||"[your business]",sg=p.sig||p.name||"[your name]";
 let t=`${{Professional:"Hello,",Friendly:"Hi there!",Direct:"Hi,"}[p.tone]} I saw your post asking about ${l.svc}${l.loc?" in "+l.loc:""}.`;
 if(p.len!=="Short")t+=` I’m with ${b}. ${p.desc||"[describe what you offer]"}`;
 if(p.len==="Detailed")t+=" I can share pricing, timelines and examples of past work, and tailor a quote to your budget.";
 t+={Professional:" Would you be open to a short call this week?",Friendly:" Happy to chat if that helps!",Direct:" Want a quote?"}[p.tone];
-return t+(p.len==="Short"?" ":"
-
-")+sg}
+return t+(p.len==="Short"?" ":"\n\n")+sg}
 
 const ans=(c,t,leads,x)=>c.msgs.push({r:"a",t,leads:leads||[],...x});
 function show(c,pre){const f=c.f,L=c.pool.filter(l=>(!f.loc||l.loc.toLowerCase().includes(f.loc.toLowerCase()))&&(f.time==="any"||l.ageMin<=(f.time==="fresh"?120:2880))&&l.rel>=f.rel&&(f.src==="Any"||l.platform===f.src)),nf=L.filter(l=>l.ageMin<=120).length;
@@ -98,16 +96,16 @@ async function run(c,page){
 async function send(text){text=(text||"").trim();if((!text&&!att.length)||busy)return;let c=cur();
 if(!c){c={id:"c"+Date.now(),title:text.slice(0,48),ts:Date.now(),msgs:[],pool:[],page:0,q:null,f:{}};S.convs.unshift(c);S.cur=c.id}
 const T=text.toLowerCase(),has=c.pool.length>0;let m;c.msgs.push({r:"u",t:text,att:att.map(a=>a.name)});v="d";rd();if(att.length||!isLead(T,has)){await ask(c,text);sv();rd();return}
-if(has&&/ (shorter|brief) /.test(T)){S.p.len="Short";ans(c,"Done. Outreach messages are now short. Open “Suggested message” on any lead to see it.")}
-else if(has&&/ (longer|detailed) /.test(T)){S.p.len="Detailed";ans(c,"Done. Outreach messages are now detailed.")}
-else if(has&&(m=T.match(/ (professional|friendly|direct) /))){S.p.tone=m[1][0].toUpperCase()+m[1].slice(1);ans(c,"Done. Outreach tone is now "+m[1]+".")}
+if(has&&/\b(shorter|brief)\b/.test(T)){S.p.len="Short";ans(c,"Done. Outreach messages are now short. Open “Suggested message” on any lead to see it.")}
+else if(has&&/\b(longer|detailed)\b/.test(T)){S.p.len="Detailed";ans(c,"Done. Outreach messages are now detailed.")}
+else if(has&&(m=T.match(/\b(professional|friendly|direct)\b/))){S.p.tone=m[1][0].toUpperCase()+m[1].slice(1);ans(c,"Done. Outreach tone is now "+m[1]+".")}
 else if(/different service|something else|new search/.test(T))ans(c,"Sure. What service or type of customer should I search for next?");
 else if(has&&/show all|reset|clear filters/.test(T)){c.f={time:"any",loc:"",rel:0,src:"Any"};show(c,"Filters cleared.")}
 else if(has&&/highly relevant|most relevant/.test(T)){c.f.rel=85;show(c)}
 else if(has&&/fresh|latest/.test(T)){c.f.time="fresh";show(c)}
 else if(has&&/recent|today/.test(T)){c.f.time="recent";show(c)}
-else if(has&&(m=T.match(/ (?:only|just)\s+([a-z ]+?)(?:\s+(?:results|leads))?[.?!]?$/))){c.f.loc=m[1].trim();show(c)}
-else if(has&&/ more |like these/.test(T)){c.page++;await run(c,c.page)}
+else if(has&&(m=T.match(/\b(?:only|just)\s+([a-z ]+?)(?:\s+(?:results|leads))?[.?!]?$/))){c.f.loc=m[1].trim();show(c)}
+else if(has&&/\bmore\b|like these/.test(T)){c.page++;await run(c,c.page)}
 else if(T.length<4)ans(c,"Tell me a bit more: what service do you offer, and who needs it?");
 else{c.q=parse(text);c.page=0;c.f={time:S.p.time,loc:c.q.loc?"":S.p.loc,rel:+S.p.rel,src:S.p.src};await run(c,0)}
 sv();rd()}
@@ -170,7 +168,7 @@ function showTermsModal(){
 function completeLogin(provider,email,name){
   S.auth={loggedIn:true,provider,token:S.auth.token||""};
   if(name)S.p.name=name;
-  else if(!S.p.name&&email)S.p.name=email.split("@")[0].replace(/[._-]+/g," ").replace(/ \w/g,c=>c.toUpperCase());
+  else if(!S.p.name&&email)S.p.name=email.split("@")[0].replace(/[._-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
   if(email)S.p.email=email;
   authForm.pass="";
   showPwd=false;
@@ -265,7 +263,7 @@ if(SpeechRec){
 }
 
 const chips=()=>{const e=$("#ch");if(e)e.innerHTML=att.map((a,i)=>`<span class="b">${esc(a.name)} <button type="button" class="lnk" data-a="ar" data-i="${i}" aria-label="Remove">✕</button></span>`).join("")};
-const isLead=(T,has)=>LEADS_ON||/ (find|search|look for|looking for|discover|get me|show me) [^.?!]* (customers?|clients?|leads?|buyers?|prospects?|people|businesses|companies|opportunities) /.test(T)||(has&&T.length<60&&/ (only|just|fresh|latest|recent|highly relevant|most relevant|show all|clear filters|more|like these|shorter|longer|brief|detailed|professional|friendly|direct) /.test(T));
+const isLead=(T,has)=>LEADS_ON||/\b(find|search|look for|looking for|discover|get me|show me)\b[^.?!]*\b(customers?|clients?|leads?|buyers?|prospects?|people|businesses|companies|opportunities)\b/.test(T)||(has&&T.length<60&&/\b(only|just|fresh|latest|recent|highly relevant|most relevant|show all|clear filters|more|like these|shorter|longer|brief|detailed|professional|friendly|direct)\b/.test(T));
 /* Kinetic Aurora Thinking & Live Lead-Scan UI */
 const THINK_STAGES={
   ai:[
@@ -381,10 +379,7 @@ async function ask(c,text){
     return;
   }
   const bot={r:"a",t:"",pend:1,ai:1};
-  const docs=att.filter(a=>a.kind=="doc").map(a=>`--- Attached document: ${a.name} ---
-${a.text}`).join("
-
-");
+  const docs=att.filter(a=>a.kind=="doc").map(a=>`--- Attached document: ${a.name} ---\n${a.text}`).join("\n\n");
   const imgs=att.filter(a=>a.kind=="img").map(a=>a.blob);
   att=[];
   c.msgs.push(bot);
@@ -442,12 +437,8 @@ function thm(){
   const m=S.p.mode,opts=[["light","Light","lt"],["dark","Dark","dk"],["system","System","sy"]];
   return`<div class="card"><b>Theme</b><p class="mu">Switch between Light, Dark, or match your system.</p><div class="thg">${opts.map(([k,l,c])=>`<button type="button" class="thc${m==k?" on":""}" data-a="tm" data-k="${k}"><span class="thp ${c}"><i></i><b></b></span><span>${l}</span></button>`).join("")}</div></div>`;
 }
-const md=t=>"<p>"+esc(t).replace(/^### (.*)$/gm,"<h4>$1</h4>").replace(/^#{1,2} (.*)$/gm,"<h3>$1</h3>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^[-*] (.*)$/gm,"<li>$1</li>").replace(/(<li>.*<\/li>
-?)+/g,m=>"<ul>"+m+"</ul>").replace(/
-{2,}/g,"</p><p>").replace(/
-/g,"<br>")+"</p>";
-const ttl=t=>(String(t).split("
-").find(x=>x.trim())||"document").replace(/[#*`\/:?"<>|]/g,"").trim().slice(0,40)||"document";
+const md=t=>"<p>"+esc(t).replace(/^### (.*)$/gm,"<h4>$1</h4>").replace(/^#{1,2} (.*)$/gm,"<h3>$1</h3>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^[-*] (.*)$/gm,"<li>$1</li>").replace(/(<li>.*<\/li>\n?)+/g,m=>"<ul>"+m+"</ul>").replace(/\n{2,}/g,"</p><p>").replace(/\n/g,"<br>")+"</p>";
+const ttl=t=>(String(t).split("\n").find(x=>x.trim())||"document").replace(/[#*`\\/:?"<>|]/g,"").trim().slice(0,40)||"document";
 function dl(n,t,ty){
   try{
     const a=document.createElement("a");
@@ -467,10 +458,7 @@ async function askAI(text){
   text=(text||"").trim();
   if(!(text||att.length)||aiBusy)return;
   const names=att.map(a=>a.name);
-  const docs=att.filter(a=>a.kind=="doc").map(a=>`--- Attached document: ${a.name} ---
-${a.text}`).join("
-
-");
+  const docs=att.filter(a=>a.kind=="doc").map(a=>`--- Attached document: ${a.name} ---\n${a.text}`).join("\n\n");
   const imgs=att.filter(a=>a.kind=="img").map(a=>a.blob);
   S.ai.push({r:"u",t:text||"(see attachments)",att:names});
   att=[];
