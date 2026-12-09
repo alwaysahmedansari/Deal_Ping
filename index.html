@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Dealping</title>
 <meta name="claude:search" content="Dealping is a chat-style lead discovery app. You describe the customers you want and it returns structured sample leads with a match reason and an editable outreach message. You can save leads, track their status, reopen past chats, and change pitch, search and plan settings. It is a mobile-first demo that looks like an AI chat app with a small lead tracker.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f6fa;--sf:#fff;--tx:#0e1726;--mu:#5b6678;--ac:#2347e8;--ob:#fff;--ac2:#e5ebff;--bd:#dde3ec;--fr:#c2410c;--fb:#ffe9dd;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b111c;--sf:#121a29;--tx:#e8edf6;--mu:#97a3b8;--ac:#8aa0ff;--ob:#0b111c;--ac2:#1a2447;--bd:#26314a;--fr:#ffab7a;--fb:#3a2217;color-scheme:dark}}
@@ -79,6 +79,7 @@ header{justify-content:flex-start;gap:12px}
 .sbi{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--tx);font:inherit;padding:13px 4px;text-align:left}
 .sbc .bar{border-color:var(--mu);margin:10px 0 0}.sbc .bar i{background:var(--ac)}
 [hidden]{display:none!important}
+.sw{width:34px;height:34px;border-radius:50%;border:0;padding:0}
 .aib{background:var(--sf);border-radius:18px 18px 18px 4px;padding:12px 14px;margin:8px 0;max-width:95%}
 .aib p{margin:0 0 8px}.aib h3,.aib h4{margin:10px 0 4px}.aib ul{margin:4px 0;padding-left:18px}.aib .btn{background:var(--bg)}
 .aib .btn.pri{background:var(--ac)}
@@ -104,6 +105,7 @@ nav button{border-radius:20px;padding:8px 2px}nav button.on{background:var(--bg)
 :root[data-theme="dark"]{--bg:#0a0a0b;--sf:#1b1b1e;--tx:#f4f4f6;--mu:#8e8e96;--bd:#2a2a2e;--gp:#6d34c7;--gb:#2748b8}
 body{position:relative;background:var(--bg)}
 body::before{content:"";position:fixed;inset:0 0 auto 0;height:340px;background:linear-gradient(180deg,var(--g,var(--gp)) 0,transparent 100%);pointer-events:none;z-index:-1;opacity:1;transition:opacity 1.1s ease}
+body.on-auth::before{opacity:0}
 .mb{background:none}
 .hi{font-size:34px;line-height:1.1;font-weight:500;letter-spacing:-.03em;margin:26px 0 54px}.hi span{color:var(--lv)}
 .br{display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:12px}.br small{margin-left:auto;color:var(--mu);font-weight:400}
@@ -122,6 +124,45 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:340px;background:
 #ch{width:100%;padding-top:6px}
 #cp .ci{width:38px;height:38px;border:0;background:none;color:var(--tx)}
 #cp .ci.go{background:var(--ac);color:var(--ob)}
+
+/* Login / Auth screen */
+#auth{height:100%;overflow-y:auto;max-width:720px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px 110px;position:relative;text-align:center}
+.au-box{width:100%;max-width:330px;display:flex;flex-direction:column;align-items:center;position:relative;z-index:2}
+.au-ic{width:48px;height:48px;margin-bottom:14px;display:grid;place-items:center;color:var(--tx)}
+.au-h{font-family:"Newsreader",Georgia,serif;font-size:36px;line-height:1.1;font-weight:400;letter-spacing:-.02em;margin:0 0 24px;color:var(--tx);max-width:290px}
+.au-gg{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;padding:13px 20px;border-radius:99px;border:1px solid rgba(0,0,0,.07);background:#ffffff;color:#111111;font:inherit;font-size:15px;font-weight:500;box-shadow:0 4px 18px rgba(0,0,0,.06);cursor:pointer;transition:transform .15s ease,box-shadow .2s ease}
+.au-gg:active{transform:scale(.98)}
+.au-div{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0;color:var(--mu);font-size:12px}
+.au-div::before,.au-div::after{content:"";flex:1;height:1px;background:var(--bd)}
+.au-fm{width:100%;display:flex;flex-direction:column;gap:10px;text-align:left}
+.au-in{width:100%;padding:13px 16px;border-radius:16px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:14px;outline:0;transition:border-color .2s ease}
+.au-in:focus{border-color:var(--ac)}
+.au-pw{position:relative;width:100%}
+.au-pw .au-in{padding-right:46px}
+.au-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:none;color:var(--mu);display:grid;place-items:center;cursor:pointer;padding:0}
+.au-eye:hover{color:var(--tx)}
+.au-row{display:flex;align-items:center;justify-content:flex-end;margin:-2px 2px 2px}
+.au-fg{border:0;background:none;padding:2px;font:inherit;font-size:12.5px;color:var(--mu);cursor:pointer}
+.au-fg:hover{color:var(--tx);text-decoration:underline}
+.au-chk{display:flex;align-items:flex-start;gap:9px;margin:2px 2px 4px;font-size:12.5px;line-height:1.4;color:var(--mu);cursor:pointer;user-select:none}
+.au-chk input{width:16px;height:16px;margin-top:2px;accent-color:var(--ac);cursor:pointer;flex-shrink:0}
+.au-sub{width:100%;padding:14px 20px;border-radius:99px;border:0;background:var(--ac);color:var(--ob);font:inherit;font-size:15px;font-weight:600;cursor:pointer;margin-top:2px;transition:transform .15s ease,opacity .2s ease}
+.au-sub:active{transform:scale(.98)}
+.au-ft{margin-top:18px;font-size:13px;color:var(--mu);line-height:1.6}
+.au-lnk{display:inline;border:0;background:none;padding:0 2px;font:inherit;font-size:inherit;font-weight:600;color:#d97736;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.au-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.au-glow{position:absolute;left:-12%;right:-12%;bottom:-16px;height:250px;background:radial-gradient(circle at 26% 74%,rgba(232,162,238,.58),transparent 54%),radial-gradient(circle at 76% 74%,rgba(253,186,116,.68),transparent 58%);filter:blur(24px)}
+.au-arc{position:absolute;left:50%;transform:translateX(-50%);bottom:-82px;width:126%;max-width:520px;height:148px;border-radius:50% 50% 0 0;background:var(--bg);box-shadow:0 -4px 26px rgba(255,255,255,.7)}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .au-gg{background:#1c1c1f;color:#f4f4f6;border-color:rgba(255,255,255,.1);box-shadow:0 4px 20px rgba(0,0,0,.35)}
+  :root:not([data-theme="light"]) .au-in{background:#151518}
+  :root:not([data-theme="light"]) .au-glow{opacity:.42}
+  :root:not([data-theme="light"]) .au-arc{box-shadow:0 -4px 26px rgba(0,0,0,.45)}
+}
+:root[data-theme="dark"] .au-gg{background:#1c1c1f;color:#f4f4f6;border-color:rgba(255,255,255,.1);box-shadow:0 4px 20px rgba(0,0,0,.35)}
+:root[data-theme="dark"] .au-in{background:#151518}
+:root[data-theme="dark"] .au-glow{opacity:.42}
+:root[data-theme="dark"] .au-arc{box-shadow:0 -4px 26px rgba(0,0,0,.45)}
 
 /* Theme selector cards */
 .thg{display:flex;flex-direction:column;gap:10px;margin-top:12px}
@@ -151,18 +192,20 @@ body,.cmp,.sc,.rw,.hi span,.b,.bar i,#cp .chip.on,.sc i{transition:background-co
 :root.typing[data-theme="dark"] .cmp{background:#18181b;border-color:rgba(255,255,255,.24);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 :root.typing[data-theme="dark"] .sc,:root.typing[data-theme="dark"] .rw{background:#151518}
 </style></head><body>
-<div id="app"><header id="hd"></header><main id="mn"></main>
+<div id="auth" hidden></div>
+<div id="app" hidden><header id="hd"></header><main id="mn"></main>
 <form id="cp"><button type="button" class="mb" id="at" data-a="at" aria-label="Attach a file" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/></svg></button><input id="qi" placeholder="Describe the customers you want…" autocomplete="off"><input type="file" id="fi" multiple hidden><button class="btn pri" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
 <nav id="nv"></nav></div><div id="md"></div><div id="ts"></div><div id="sbw"><div id="sbk" data-a="sx"></div><aside id="sb"></aside></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KEY="dealping.v1",ST=["New","Contacted","Replied","Converted","Archived"];
 const PL={free:{n:"Free demo",s:15,l:5},starter:{n:"Starter",s:50,l:10,p:"$9 / month · Rs. 1,500",f:["50 searches / month","10 leads / search"]},pro:{n:"Pro",s:200,l:20,p:"$19 / month · Rs. 3,500",f:["200 searches / month","20 leads / search","Live alerts"]},unlimited:{n:"Unlimited",s:1e9,l:30,p:"$39 / month · Rs. 7,500",f:["Unlimited searches (fair usage)","30 leads / search","Auto-copy pitch"]}};
-const D={convs:[],saved:[],cur:null,sub:{plan:"free",left:12},p:{name:"",email:"",info:"",lang:"English",tone:"Friendly",len:"Short",biz:"",desc:"",sig:"",time:"any",loc:"",src:"Any",rel:"0",n_new:true,n_fresh:false,n_daily:false,n_mail:true,hist:true,mode:"system"},notes:[],ai:[]};
+const D={auth:{loggedIn:false,provider:""},convs:[],saved:[],cur:null,sub:{plan:"free",left:12},p:{name:"",email:"",info:"",lang:"English",tone:"Friendly",len:"Short",biz:"",desc:"",sig:"",time:"any",loc:"",src:"Any",rel:"0",n_new:true,n_fresh:false,n_daily:false,n_mail:true,hist:true,mode:"system"},notes:[],ai:[]};
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-S={...D,...S};S.p={...D.p,...S.p};S.sub={...D.sub,...S.sub};
+S={...D,...S};S.auth={...D.auth,...(S.auth||{})};S.p={...D.p,...S.p};S.sub={...D.sub,...S.sub};
 const sv=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.p.hist?S:{...S,convs:[],cur:null}))}catch(e){}};
-let v="d",busy=false,sq="",hq="",arm="";
+let v="d",busy=false,sq="",hq="",arm="",authView="login",showPwd=false;
+const authForm={name:"",email:"",pass:"",agree:false};
 const toast=m=>{const t=$("#ts");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)};
 const cur=()=>S.convs.find(c=>c.id===S.cur);
 const ago=m=>m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago";
@@ -217,6 +260,70 @@ const EX=["Find solar installation customers in Lahore","Find businesses looking
 function card(l){const sd=S.saved.some(x=>x.id===l.id),k=fr(l.ageMin);return`<div class="card"><div class="row"><span class="b${k=="Fresh"?" fr":""}">${k}</span><span class="b">${esc(l.platform)}</span><span class="mu">${ago(l.ageMin)}, ${esc(l.loc)}</span><span class="b" style="margin-left:auto">${l.rel}% match</span></div><p>${esc(l.req)}</p><p class="mu"><b>Why it matches:</b> ${esc(l.why)}</p><details><summary class="mu">Suggested message</summary><p style="white-space:pre-wrap;font-size:14px">${esc(pitch(l))}</p></details><div class="row" style="margin-top:8px"><button class="btn" data-a="det" data-id="${l.id}">View details</button><button class="btn" data-a="cp" data-id="${l.id}">Copy message</button><button class="btn" data-a="sv" data-id="${l.id}">${sd?"Saved ✓":"Save lead"}</button>${l.url?`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">Open source</a>`:""}</div></div>`}
 const IC=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const P={cb:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',pin:'<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>',m:'<path d="M4 7h16M4 12h16M4 17h10"/>',n:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',a:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',d:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',s:'<path d="M6 4h12v17l-6-4-6 4z"/>',h:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',g:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',p:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 11h18"/>'};
+
+/* Login / Registration / Forgot Password Screen */
+function vAuth(){
+  const googleIcon=`<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24z"/><path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.83l4.01 3.14c.98-2.95 3.73-5.22 6.98-5.22z"/></svg>`;
+  const emblem=`<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6l15 8.5v17L24 40 9 31.5v-17z"/><path d="M24 23l15-8.5M24 23v17M24 23L9 14.5"/><circle cx="24" cy="14.5" r="2.2" fill="currentColor"/></svg>`;
+  const eyeOpen=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const eyeOff=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+  const isReg=authView=="register",isForgot=authView=="forgot";
+  const heading=isForgot?"Reset your password.":isReg?"Create your account.":"Your next customer is here.";
+
+  return`
+    <div class="au-bg" aria-hidden="true">
+      <div class="au-glow"></div>
+      <div class="au-arc"></div>
+    </div>
+    <div class="au-box">
+      <div class="au-ic" aria-hidden="true">${emblem}</div>
+      <h1 class="au-h">${heading}</h1>
+      ${isForgot?"":`
+        <button type="button" class="au-gg" data-a="auth_google">${googleIcon}<span>Continue with Google</span></button>
+        <div class="au-div">or</div>
+      `}
+      <form class="au-fm" id="au-form" novalidate>
+        ${isReg?`<input class="au-in" data-af="name" type="text" placeholder="Full name" value="${esc(authForm.name)}" autocomplete="name">`:""}
+        <input class="au-in" data-af="email" type="email" placeholder="Email address" value="${esc(authForm.email)}" autocomplete="email" required>
+        ${isForgot?"":`
+          <div class="au-pw">
+            <input class="au-in" data-af="pass" type="${showPwd?"text":"password"}" placeholder="Password" value="${esc(authForm.pass)}" autocomplete="${isReg?"new-password":"current-password"}" required>
+            <button type="button" class="au-eye" data-a="toggle_pwd" aria-label="${showPwd?"Hide password":"Show password"}" title="${showPwd?"Hide password":"Show password"}">${showPwd?eyeOff:eyeOpen}</button>
+          </div>
+          ${isReg?"":`<div class="au-row"><button type="button" class="au-fg" data-a="auth_mode" data-m="forgot">Forgot password?</button></div>`}
+          <label class="au-chk">
+            <input type="checkbox" data-af="agree"${authForm.agree?" checked":""}>
+            <span>I agree to the <button type="button" class="au-lnk" data-a="terms_modal">Terms &amp; Conditions</button></span>
+          </label>
+        `}
+        <button type="submit" class="au-sub">${isForgot?"Send reset link":isReg?"Create account":"Log in"}</button>
+      </form>
+      <div class="au-ft">
+        ${isForgot?`Remembered your password? <button type="button" class="au-lnk" data-a="auth_mode" data-m="login">Back to log in</button>`:isReg?`Already have an account? <button type="button" class="au-lnk" data-a="auth_mode" data-m="login">Log in</button>`:`Don't have an account yet? <button type="button" class="au-lnk" data-a="auth_mode" data-m="register">Create account</button>`}
+      </div>
+    </div>
+  `;
+}
+
+function showTermsModal(){
+  $("#md").innerHTML=`<div class="sh"><i class="gr"></i><b>Terms &amp; Conditions</b><p class="mu">Last updated: December 2026</p><p>1. <b>Service Use:</b> Dealping helps businesses discover public customer intent and draft outreach messages responsibly.</p><p>2. <b>Fair Outreach:</b> You agree not to use generated leads or messages for spam, harassment, or unsolicited bulk messaging.</p><p>3. <b>Demo &amp; Account Data:</b> Sample leads in demo mode are illustrative. Your saved notes, preferences, and conversations remain under your control.</p><button type="button" class="btn pri" style="width:100%;margin-top:10px" data-a="accept_terms">Agree &amp; Continue</button></div>`;
+  $("#md").classList.add("on");
+}
+
+function completeLogin(provider,email,name){
+  S.auth={loggedIn:true,provider};
+  if(name)S.p.name=name;
+  else if(!S.p.name)S.p.name=email?email.split("@")[0].replace(/[._-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()):"Ahmed";
+  if(email)S.p.email=email;
+  else if(!S.p.email)S.p.email="user@gmail.com";
+  authForm.pass="";
+  showPwd=false;
+  v="d";
+  sv();
+  rd();
+}
+
 function vHome(){const pl=PL[S.sub.plan],inf=S.sub.plan=="unlimited",last=S.convs.find(c=>c.pool&&c.pool.length),nf=last?last.pool.filter(l=>l.ageMin<=120).length:0,pct=inf?100:Math.max(0,S.sub.left/pl.s*100);
 const hero=`<div class="hero"><span class="b lm">${last?"LATEST SEARCH":"READY TO SEARCH"}</span><h2>${last?esc(last.q.svc)+(last.q.loc?" in "+esc(last.q.loc):""):"Find people who need what you sell"}</h2><p class="hm">${last?last.pool.length+" leads found, "+nf+" fresh":"Ask anything or describe the customers you want."}</p><div class="bar"><i style="width:${pct}%"></i></div><p class="hm">Searches left</p><p class="hv">${inf?"Unlimited":S.sub.left+" of "+pl.s}</p></div>`;
 const qa=`<div class="qs">${[["s","Saved"],["h","History"],["p","Plans"],["g","Settings"]].map(([k,l])=>`<button class="qa" data-a="go" data-k="${k}"><span>${IC(P[k])}</span>${l}</button>`).join("")}</div>`;
@@ -315,16 +422,32 @@ const fld=([k,l,t,o])=>t=="chk"?`<label><input type="checkbox" data-k="${k}"${S.
 const vG=()=>thm()+SET.map(([h,f])=>`<div class="card"><b>${h}</b><div style="margin-top:8px">${f.map(fld).join("")}</div></div>`).join("")+`<div class="row"><button class="btn" data-a="so">Sign out</button><button class="btn" data-a="cl">${arm=="all"?"Tap again to erase everything":"Erase all data on this device"}</button></div>`;
 function vP(){const p=PL[S.sub.plan];return`<div class="card wn"><b>Billing is simulated.</b> No payment is taken and no card is stored. Plans only change this demo’s limits.</div><div class="card"><b>Your plan: ${p.n}</b><p class="mu">${S.sub.plan=="unlimited"?"Unlimited searches":S.sub.left+" of "+p.s+" searches left"}. This demo shows up to 8 sample leads per search.</p></div>`+["starter","pro","unlimited"].map(k=>{const x=PL[k];return`<div class="card"><b>${x.n.toUpperCase?x.n:""}</b> <span class="mu">${x.p}</span><ul style="margin:8px 0;padding-left:18px">${x.f.map(f=>`<li>${f}</li>`).join("")}</ul><button class="btn ${S.sub.plan==k?"":"pri"}" data-a="pl" data-k="${k}"${S.sub.plan==k?" disabled":""}>${S.sub.plan==k?"Current plan":"Start 7-day free trial"}</button></div>`}).join("")+`<p class="mu">7-day free trial. Card required. Cancel anytime.</p>`+(S.sub.plan!="free"?`<button class="btn" data-a="pl" data-k="free">Cancel plan (simulated)</button>`:"")}
 const NAV=[["d","🔍","Discover"],["s","★","Saved"],["h","🕘","History"],["g","⚙","Settings"],["p","💳","Plans"]];
-function rd(){chips();document.documentElement.style.setProperty("--g",v=="d"&&!(cur()&&cur().msgs.length)?"var(--gp)":"var(--gb)");$("#sbw").classList.remove("on");const T={d:"Dealping",s:"Saved leads",h:"History",g:"Settings",p:"Plans",a:"Assistant",n:"Notes"};
-$("#hd").innerHTML=`<button class="mb" data-a="mn" aria-label="Open menu">${IC(P.m)}</button><h1>${v=="d"?"":T[v]}</h1><button class="av" data-a="mn" aria-label="Open profile" style="margin:0 0 0 auto;border:0;color:var(--tx);font:inherit;font-weight:700">${esc((S.p.name||"D")[0].toUpperCase())}</button>`;
-$("#mn").innerHTML=({d:vD,s:vS,h:vH,g:vG,p:vP,a:vA,n:vN})[v]();$("#cp").style.display=v=="d"?"block":"none";
-$("#nv").innerHTML=[["d","","Home"],["s","","Saved"],["n","","Notes"],["h","","History"]].map(([k,i,l])=>`<button data-a="go" data-k="${k}" class="${v==k?"on":""}"><i>${IC(P[k])}</i>${k=="d"?"Home":l}</button>`).join("");if(v=="d"||v=="a")$("#mn").scrollTop=1e9}
+function rd(){
+  const logged=Boolean(S.auth&&S.auth.loggedIn);
+  document.body.classList.toggle("on-auth",!logged);
+  $("#auth").hidden=logged;
+  $("#app").hidden=!logged;
+  if(!logged){
+    $("#sbw").classList.remove("on");
+    $("#auth").innerHTML=vAuth();
+    return;
+  }
+  chips();document.documentElement.style.setProperty("--g",v=="d"&&!(cur()&&cur().msgs.length)?"var(--gp)":"var(--gb)");$("#sbw").classList.remove("on");const T={d:"Dealping",s:"Saved leads",h:"History",g:"Settings",p:"Plans",a:"Assistant",n:"Notes"};
+  $("#hd").innerHTML=`<button class="mb" data-a="mn" aria-label="Open menu">${IC(P.m)}</button><h1>${v=="d"?"":T[v]}</h1><button class="av" data-a="mn" aria-label="Open profile" style="margin:0 0 0 auto;border:0;color:var(--tx);font:inherit;font-weight:700">${esc((S.p.name||"D")[0].toUpperCase())}</button>`;
+  $("#mn").innerHTML=({d:vD,s:vS,h:vH,g:vG,p:vP,a:vA,n:vN})[v]();$("#cp").style.display=v=="d"?"block":"none";
+  $("#nv").innerHTML=[["d","","Home"],["s","","Saved"],["n","","Notes"],["h","","History"]].map(([k,i,l])=>`<button data-a="go" data-k="${k}" class="${v==k?"on":""}"><i>${IC(P[k])}</i>${k=="d"?"Home":l}</button>`).join("");if(v=="d"||v=="a")$("#mn").scrollTop=1e9;
+}
 function mdl(id){const l=find(id);if(!l)return;const sd=S.saved.find(x=>x.id==id);
 $("#md").innerHTML=`<div class="sh"><i class="gr"></i><b>Lead details</b><p>${esc(l.req)}</p><p class="mu">${esc(l.platform)}, ${ago(l.ageMin)}, ${esc(l.loc)}, ${l.rel}% match</p><p><b>Why it matches:</b> ${esc(l.why)}</p><p class="mu">Source: ${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Open original post</a>`:"No public link in this sample lead."}</p>${sd?`<label class="mu">Status<select data-a="st" data-id="${id}">${ST.map(s=>`<option${s==sd.status?" selected":""}>${s}</option>`).join("")}</select></label><p class="mu">Saved ${new Date(sd.savedAt).toLocaleDateString()}</p>`:""}<label class="mu">Outreach message (editable)<textarea id="pt" rows="7" data-a="pe" data-id="${id}">${esc(pitch(l))}</textarea></label><div class="row" style="margin-bottom:8px"><select id="tn" style="width:auto">${["Professional","Friendly","Direct"].map(x=>`<option${x==S.p.tone?" selected":""}>${x}</option>`).join("")}</select><select id="ln" style="width:auto">${["Short","Medium","Detailed"].map(x=>`<option${x==S.p.len?" selected":""}>${x}</option>`).join("")}</select></div><div class="row"><button class="btn pri" data-a="cp2">Copy message</button><button class="btn" data-a="rg" data-id="${id}">Regenerate</button><button class="btn" data-a="sv" data-id="${id}">${sd?"Saved ✓":"Save lead"}</button></div></div>`;$("#md").classList.add("on")}
 const cls=()=>$("#md").classList.remove("on");
 
 document.addEventListener("click",e=>{if(e.target.id=="md")return cls();const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
-if(a=="go"){v=b.dataset.k;arm="";rd()}
+if(a=="auth_mode"){authView=b.dataset.m;rd()}
+else if(a=="toggle_pwd"){showPwd=!showPwd;rd();const p=$('[data-af="pass"]');if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length)}}
+else if(a=="terms_modal")showTermsModal();
+else if(a=="accept_terms"){authForm.agree=true;cls();rd()}
+else if(a=="auth_google"){completeLogin("Google","","");toast("Signed in with Google")}
+else if(a=="go"){v=b.dataset.k;arm="";rd()}
 else if(a=="nw"){S.cur=null;v="d";sv();rd()}
 else if(a=="ex")(v=="a"?askAI:send)(b.dataset.t);
 else if(a=="x")cls();
@@ -365,16 +488,30 @@ else if(a=="rm"){S.saved=S.saved.filter(x=>x.id!=id);sv();rd();toast("Removed fr
 else if(a=="op"){S.cur=id;v="d";sv();rd()}
 else if(a=="rp"){const c=S.convs.find(x=>x.id==id);S.cur=null;send(c.msgs[0].t)}
 else if(a=="dc"){if(arm==id){S.convs=S.convs.filter(x=>x.id!=id);if(S.cur==id)S.cur=null;arm="";sv()}else arm=id;$("#hl").innerHTML=hl()}
-else if(a=="so"){S.p.name="";S.p.email="";sv();rd();toast("Signed out of this demo profile")}
+else if(a=="so"){S.auth={loggedIn:false,provider:""};S.p.name="";S.p.email="";authView="login";showPwd=false;sv();rd();toast("Signed out")}
 else if(a=="cl"){if(arm=="all"){localStorage.removeItem(KEY);location.reload()}else{arm="all";rd()}}
 else if(a=="pl"){const k=b.dataset.k;S.sub.plan=k;S.sub.left=k=="free"?12:PL[k].s;sv();rd();toast(k=="free"?"Plan cancelled (simulated)":"Free trial started (simulated)")}});
 document.addEventListener("input",e=>{const t=e.target,a=t.dataset.a;
-if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}
+if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}
+else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}
 else if(a=="sq"){sq=t.value;$("#sl").innerHTML=sl()}
 else if(a=="hq"){hq=t.value;$("#hl").innerHTML=hl()}
 else if(a=="nq"){nq=t.value;$("#nl").innerHTML=nl()}
 else if(a=="pe"){each(t.dataset.id,l=>l.pitch=t.value);sv()}});
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset.a=="st"){each(t.dataset.id,l=>{if(l.status)l.status=t.value});sv();toast("Status updated")}else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.af){authForm[t.dataset.af]=t.type=="checkbox"?t.checked:t.value}else if(t.dataset.a=="st"){each(t.dataset.id,l=>{if(l.status)l.status=t.value});sv();toast("Status updated")}else if(t.dataset.k){S.p[t.dataset.k]=t.type=="checkbox"?t.checked:t.value;sv()}});
+document.addEventListener("submit",e=>{
+  if(e.target.id!="au-form")return;
+  e.preventDefault();
+  const em=authForm.email.trim(),pw=authForm.pass,nm=authForm.name.trim();
+  if(!em||!em.includes("@"))return toast("Please enter a valid email address");
+  if(authView=="forgot"){authView="login";rd();return toast("Password reset link sent to "+em)}
+  if(authView=="register"&&!nm)return toast("Please enter your name");
+  if(pw.length<6)return toast("Password must be at least 6 characters");
+  if(!authForm.agree)return toast("Please agree to the Terms & Conditions");
+  const isNew=authView=="register";
+  completeLogin("Email",em,nm);
+  toast(isNew?"Account created":"Logged in");
+});
 $("#cp").addEventListener("submit",e=>{e.preventDefault();const i=$("#qi"),t=i.value;i.value="";grow();syncTypingState();send(t)});
 rd();
 </script></body></html>
