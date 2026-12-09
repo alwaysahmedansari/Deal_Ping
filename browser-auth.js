@@ -1,6 +1,6 @@
 /* Supabase Auth: the browser receives only a publishable key. */
 const DP = window.supabase?.createClient('https://oqqzgfpwpchncrmbdjry.supabase.co','sb_publishable_IkFzw2dHt6CJAv-mSJEgGA_-hFOw_66');
-let dpUser=null, dpGeneration=0, dpRecovery=false, dpBusy=false, dpSaveTimer, dpProfileTimer, dpLastProfile='', dpBaseline=null, dpWrites=Promise.resolve(), dpInitStarted=false;
+let dpUser=null, dpGeneration=0, dpRecovery=false, dpBusy=false, dpSaveTimer, dpProfileTimer, dpLastProfile='', dpBaseline=null, dpWrites=Promise.resolve(), dpInitStarted=false, dpSessionPromise=null;
 function dpFresh(){return JSON.parse(JSON.stringify(D));}
 async function dpAccount(){
   const id=dpUser, state=S;
@@ -17,10 +17,23 @@ function dpCache(){
   const id=dpUser, generation=dpGeneration, state=S, baseline=dpBaseline, snapshot=JSON.stringify(S.p);
   const active=()=>generation===dpGeneration&&id===dpUser&&state===S&&!dpRecovery;
   if(baseline)dpSaveTimer=setTimeout(()=>{
-    dpWrites=dpWrites.then(()=>active()&&dpSaveCollections(id,state,baseline,active)).catch(e=>{if(active())toast(e.message);});
+    dpWrites=dpWrites.then(async()=>{
+      if(!active())return;
+      // Persist profile and settings
+      const p=JSON.parse(snapshot);
+      const {name,email,info,biz,desc,...preferences}=p;
+      const results=await Promise.all([
+        DP.from('profiles').upsert({user_id:id,display_name:name||'',bio:info||'',business_name:biz||'',business_description:desc||''}),
+        DP.from('user_settings').upsert({user_id:id,preferences})
+      ]).catch(()=>null);
+      if(active()){if(results&&results.every(r=>!r.error))dpLastProfile=snapshot;else toast('Could not sync settings. Saved on this device.');}
+      if(active())await dpSaveCollections(id,state,baseline,active);
+    }).catch(e=>{if(active())toast(e.message);});
   },350);
 }
 async function dpSession(event,session){
+  if(dpSessionPromise){await dpSessionPromise.catch(()=>{});}
+  dpSessionPromise=(async()=>{
   if(event==='PASSWORD_RECOVERY')dpRecovery=true;
   const user=session?.user;
   if(!user){
@@ -64,6 +77,7 @@ async function dpSession(event,session){
     rd();
     toast(S.auth.accountError);
   }
+  })().finally(()=>{dpSessionPromise=null;});
 }
 async function dpEmail(){
   if(!DP)return toast('Authentication service failed to load. Reload to retry.');

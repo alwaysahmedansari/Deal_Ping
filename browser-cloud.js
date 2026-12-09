@@ -20,13 +20,27 @@ function dpApplyCollections(state,rows){
   state.notes=rows.notes.map(dpCollections.notes.read);
   state.saved=rows.saved_leads.map(dpCollections.saved_leads.read).filter(validLead);
   state.tickets=rows.tickets.map(r=>({id:r.id,cat:r.category,text:r.message,ts:Date.parse(r.created_at)}));
-  if(rows.conversations&&rows.conversations.length)state.convs=rows.conversations;
+  if(rows.conversations&&rows.conversations.length){
+    const aiConv=rows.conversations.find(c=>c.kind==='assistant');
+    if(aiConv&&aiConv.msgs)state.ai=aiConv.msgs.map(m=>({...m.meta,r:m.r,t:m.t,ts:m.ts}));
+    state.convs=rows.conversations.filter(c=>c.kind!=='assistant');
+  }
   const baseline=Object.fromEntries(Object.entries(dpCollections).map(([table,c])=>[table,new Map(rows[table].filter(r=>table!=='saved_leads'||validLead(c.read(r))).map(r=>[r[c.key],{row:r,local:JSON.stringify(c.write(c.read(r)))}]))]));
   baseline.conversations=new Map((rows.conversations||[]).map(c=>[c.id,{row:{id:c.id,title:c.title,kind:c.kind,created_at:new Date(c.ts).toISOString(),updated_at:new Date(c.ts).toISOString()},local:JSON.stringify(dpConversationCollection.write(c)),messages:new Map((c.msgs||[]).map(m=>[m.id,{row:{id:m.id,conversation_id:c.id,role:m.r==='u'?'user':'assistant',content:m.t||'',metadata:m.meta||{},created_at:new Date(m.ts).toISOString()},local:JSON.stringify({id:m.id,conversation_id:c.id,role:m.r==='u'?'user':'assistant',content:m.t||'',metadata:m.meta||{}})}]))}]));
   return baseline;
 }
 async function dpSaveCollections(id,state,baseline,active){
+  // Sync AI assistant history as a special conversation
+  if(!baseline.aiConversation)baseline.aiConversation=null;
+  const aiConvId='00000000-0000-0000-0000-000000000001';
+  const aiMessages=(state.ai||[]).map((m,i)=>({id:m.id||crypto.randomUUID(),r:m.r,t:m.t||'',att:m.att||[],meta:m,ts:m.ts||Date.now()}));
+  if(aiMessages.length){
+    const aiConv={id:aiConvId,title:'AI Assistant',kind:'assistant',ts:Date.now(),msgs:aiMessages,pool:[],page:0,q:null,f:{}};
+    if(!state.convs.some(c=>c.id===aiConvId))state.convs.push(aiConv);
+  }
   await dpSaveConversations(id,state,baseline,active);
+  // Remove the pseudo-conversation from state after sync
+  state.convs=state.convs.filter(c=>c.id!==aiConvId);
   for(const [table,c] of Object.entries(dpCollections)){
     const known=baseline[table], current=new Map((table==='notes'?state.notes:state.saved).map(item=>[item.id,c.write(item)]));
     for(const key of new Set([...current.keys(),...known.keys()])){
@@ -76,9 +90,9 @@ async function dpSaveConversations(id,state,baseline,active){
         q=(next?q.update(next):q.delete()).eq('user_id',id).eq('id',key).eq('updated_at',old.row.updated_at);
       }else if(next) q=q.insert({...next,user_id:id});
       if(!next&&!old)continue;
-      const result=await q.select().maybeSingle();
+      const result=next?await q.select().maybeSingle():await q;
       if(!active())return;
-      if(result.error||(!next&&result.data))throw Error('Cloud save could not be confirmed. Your changes remain on this device.');
+      if(result.error)throw Error('Cloud save could not be confirmed. Your changes remain on this device.');
       if(next)known.set(key,{row:result.data,local, messages: old?.messages||new Map()});else known.delete(key);
     } else if(!known.has(key)&&next){
       known.set(key,{row:old.row,local, messages: old?.messages||new Map()});
@@ -97,9 +111,9 @@ async function dpSaveConversations(id,state,baseline,active){
           mq=(mNext?mq.update(mNext):mq.delete()).eq('user_id',id).eq('id',mKey).eq('conversation_id',key);
         }else if(mNext) mq=mq.insert({...mNext,user_id:id});
         if(!mNext&&!mOld)continue;
-        const mResult=await mq.select().maybeSingle();
+        const mResult=mNext?await mq.select().maybeSingle():await mq;
         if(!active())return;
-        if(mResult.error||(!mNext&&mResult.data))throw Error('Cloud save could not be confirmed. Your changes remain on this device.');
+        if(mResult.error)throw Error('Cloud save could not be confirmed. Your changes remain on this device.');
         if(mNext)messageKnown.set(mKey,{row:mResult.data,local:mLocal});else messageKnown.delete(mKey);
       }
       known.get(key).messages=messageKnown;
