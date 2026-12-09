@@ -433,3 +433,262 @@ body,.cmp,.sc,.rw,.hi span,.b,.bar i,#cp .chip.on,.sc i{transition:background-co
   }
   .dp-think-title{color:var(--tx);background:none}
 }
+
+/* ==========================================================================
+   Dealping Fluid Multi-Device Responsive System & Buttery Composer Layout
+   ========================================================================== */
+html,body{
+  height:100%;
+  height:100dvh;
+  margin:0;
+  overflow:hidden;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+body{
+  font-size:clamp(14.5px,0.4vw + 14px,16px);
+  line-height:1.5;
+  overscroll-behavior-y:none;
+}
+#app{
+  height:100%;
+  height:100dvh;
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px);
+}
+header{
+  flex-shrink:0;
+  padding:10px clamp(12px,3.5vw,22px);
+}
+main{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  scroll-behavior:smooth;
+  padding:6px clamp(12px,3.5vw,22px) 16px;
+}
+
+/* Crisp, high-contrast greeting & fluid typography */
+.hi{
+  font-size:clamp(25px,5.6vw,36px);
+  line-height:1.15;
+  font-weight:600;
+  letter-spacing:-.03em;
+  margin:clamp(12px,2.5vh,26px) 0 clamp(22px,4.5vh,42px);
+  overflow-wrap:anywhere;
+}
+.hi span{
+  color:var(--dot,#6d5dfc);
+}
+
+/* Fluid Suggestion Bento Grid */
+.sg{
+  display:grid;
+  grid-template-columns:1.08fr 1fr;
+  gap:clamp(8px,2.2vw,12px);
+  margin-bottom:16px;
+}
+.sc{
+  padding:clamp(13px,3vw,18px);
+  min-height:clamp(88px,13vh,114px);
+  font-size:clamp(13px,3.2vw,14.5px);
+  line-height:1.35;
+  border-radius:clamp(18px,4vw,22px);
+  transition:transform .18s cubic-bezier(.22,1,.36,1),background-color .3s ease;
+}
+.sc:active{transform:scale(.98)}
+@media(max-width:340px){
+  .sg{grid-template-columns:1fr}
+  .sc.tall{grid-row:auto}
+}
+
+/* Prevent iOS/Android mobile auto-zoom on form controls (16px floor) */
+input,select,textarea{
+  font-size:16px;
+  line-height:1.45;
+}
+
+/* Buttery Two-Tier Adaptive Composer (#cp / .cmp) */
+#cp{
+  flex-shrink:0;
+  display:block;
+  width:100%;
+  padding:6px clamp(12px,3.5vw,22px) 8px;
+  background:transparent;
+  position:relative;
+  z-index:5;
+}
+.cmp{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:6px;
+  width:100%;
+  background:var(--sf);
+  border:1.5px solid color-mix(in srgb,var(--bd) 80%,transparent);
+  border-radius:24px;
+  padding:11px 12px 9px 16px;
+  box-shadow:0 6px 24px rgba(0,0,0,.05);
+  transition:border-color .25s ease,box-shadow .25s ease,background-color .35s ease;
+}
+.cmp:focus-within{
+  background:var(--bg);
+  border-color:color-mix(in srgb,var(--dot,#6d5dfc) 55%,var(--bd));
+  box-shadow:0 10px 30px rgba(0,0,0,.09);
+}
+#ch{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  width:100%;
+  padding:0;
+  margin:0;
+}
+#ch:empty{display:none}
+#qi{
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:24px;
+  max-height:136px;
+  padding:2px 4px 2px 0;
+  margin:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--tx);
+  font-family:inherit;
+  font-size:16px;
+  line-height:1.45;
+  resize:none;
+  outline:0;
+  overflow-y:auto;
+}
+#qi::placeholder{
+  color:var(--mu);
+  opacity:.9;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.crow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  width:100%;
+  padding-top:2px;
+}
+.crow-l,.crow-r{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+#cp .ci{
+  width:38px;
+  height:38px;
+  min-width:38px;
+  border-radius:50%;
+  border:0;
+  padding:0;
+  display:grid;
+  place-items:center;
+  background:transparent;
+  color:var(--mu);
+  cursor:pointer;
+  transition:background-color .2s ease,color .2s ease,transform .15s cubic-bezier(.22,1,.36,1);
+}
+#cp .ci:hover{
+  background:color-mix(in srgb,var(--tx) 7%,transparent);
+  color:var(--tx);
+}
+#cp .ci:active{
+  transform:scale(.92);
+}
+#cp .ci.go{
+  width:40px;
+  height:40px;
+  min-width:40px;
+  background:var(--ac);
+  color:var(--ob);
+  box-shadow:0 4px 12px rgba(0,0,0,.14);
+}
+#cp .ci.go:hover{
+  background:var(--ac);
+  color:var(--ob);
+  opacity:.92;
+}
+#cp .ci.on{
+  background:var(--lm);
+  color:#111;
+}
+
+/* Adaptive Bottom Navigation Bar */
+nav{
+  flex-shrink:0;
+  margin:0 clamp(12px,3.5vw,22px) max(8px,env(safe-area-inset-bottom,8px));
+  border-radius:24px;
+  background:var(--sf);
+  padding:5px;
+  display:flex;
+  gap:4px;
+  box-shadow:0 6px 20px rgba(0,0,0,.07);
+}
+nav button{
+  flex:1;
+  min-width:0;
+  min-height:46px;
+  border-radius:19px;
+  padding:6px 4px;
+  font-size:clamp(10.5px,2.7vw,12px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  transition:background-color .22s ease,color .22s ease,transform .15s ease;
+}
+nav button:active{transform:scale(.96)}
+
+/* Responsive Pills, Grids & Cards across all screen widths */
+.sp-pills{
+  grid-template-columns:repeat(auto-fit,minmax(86px,1fr));
+}
+.tiles{
+  grid-template-columns:repeat(auto-fit,minmax(84px,1fr));
+}
+.u,.aib{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.card{
+  border-radius:clamp(16px,3.5vw,20px);
+  padding:clamp(13px,3vw,16px);
+}
+.sh{
+  max-height:88dvh;
+}
+
+/* Desktop & Tablet Polish */
+@media(min-width:768px){
+  body::before{height:400px}
+  .cmp{border-radius:26px;padding:13px 14px 10px 18px}
+  .rw:hover,.sc:hover{filter:brightness(.98)}
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .cmp:focus-within{
+    background:#161619;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"] .cmp:focus-within{
+  background:#161619;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);
+}
