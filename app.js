@@ -266,7 +266,77 @@ if(SpeechRec){
 
 const chips=()=>{const e=$("#ch");if(e)e.innerHTML=att.map((a,i)=>`<span class="b">${esc(a.name)} <button type="button" class="lnk" data-a="ar" data-i="${i}" aria-label="Remove">✕</button></span>`).join("")};
 const isLead=(T,has)=>LEADS_ON||/ (find|search|look for|looking for|discover|get me|show me) [^.?!]* (customers?|clients?|leads?|buyers?|prospects?|people|businesses|companies|opportunities) /.test(T)||(has&&T.length<60&&/ (only|just|fresh|latest|recent|highly relevant|most relevant|show all|clear filters|more|like these|shorter|longer|brief|detailed|professional|friendly|direct) /.test(T));
-const aiMsg=(m,i)=>`<div class="aib${m.err?" wn":""}"><div ${m.pend?'id="pa"':""}>${m.t?md(m.t):m.pend&&!busy?"Interrupted. Ask again.":"Thinking…"}</div>${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}${m.pend||m.err?"":`<div class="ar">${[["mc","Copy",'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'],["ms","Save to Notes",P.s],["mw","Download as Word file",'<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>']].map(([a,l,p])=>`<button data-a="${a}" data-i="${i}" aria-label="${l}" title="${l}">${IC(p)}</button>`).join("")}</div>`}</div>`;
+/* Kinetic Aurora Thinking & Live Lead-Scan UI */
+const THINK_STAGES={
+  ai:[
+    {badge:"AI",title:"Thinking deeply…",sub:"Understanding your intent and business context"},
+    {badge:"AI",title:"Connecting ideas…",sub:"Structuring clear, tailored insights for you"},
+    {badge:"AI",title:"Refining tone…",sub:"Polishing wording and formatting details"},
+    {badge:"AI",title:"Almost ready…",sub:"Finalizing your response"}
+  ],
+  leads:[
+    {badge:"LIVE",title:"Scanning live sources…",sub:"Searching public posts for real buyer intent"},
+    {badge:"LIVE",title:"Filtering fresh signals…",sub:"Checking timing, location & service match"},
+    {badge:"LIVE",title:"Scoring opportunities…",sub:"Ranking highest-relevance leads for you"},
+    {badge:"LIVE",title:"Drafting outreach…",sub:"Preparing personalized pitch suggestions"}
+  ]
+};
+let thinkStep=0,thinkTimer=null;
+function thinkingUI(mode="ai"){
+  const list=THINK_STAGES[mode]||THINK_STAGES.ai;
+  const st=list[thinkStep%list.length];
+  return`<div class="dp-think ${mode=="leads"?"leads":""}" data-tmode="${mode}" role="status" aria-live="polite">
+    <div class="dp-orb-wrap" aria-hidden="true">
+      <div class="dp-orb-halo"></div>
+      ${mode=="leads"?'<div class="dp-radar"></div><div class="dp-radar d2"></div>':""}
+      <div class="dp-ring r1"><span class="dp-spark"></span></div>
+      <div class="dp-ring r2"></div>
+      <div class="dp-orb"></div>
+    </div>
+    <div class="dp-think-body">
+      <div class="dp-think-top">
+        <span class="dp-think-title">${esc(st.title)}</span>
+        <span class="dp-think-badge">${esc(st.badge)}</span>
+      </div>
+      <div class="dp-think-sub">${esc(st.sub)}</div>
+      <div class="dp-waves" aria-hidden="true">
+        <span class="dp-wave w1"></span>
+        <span class="dp-wave w2"></span>
+        <span class="dp-wave w3"></span>
+      </div>
+    </div>
+  </div>`;
+}
+function syncThinkLoop(){
+  const box=document.querySelector(".dp-think");
+  const goBtn=document.querySelector("#cp .ci.go");
+  if(goBtn)goBtn.classList.toggle("busy",Boolean(busy||aiBusy));
+  if(!box){
+    if(thinkTimer){clearInterval(thinkTimer);thinkTimer=null;}
+    thinkStep=0;
+    return;
+  }
+  if(thinkTimer)return;
+  thinkTimer=setInterval(()=>{
+    const el=document.querySelector(".dp-think");
+    if(!el){clearInterval(thinkTimer);thinkTimer=null;thinkStep=0;return;}
+    thinkStep++;
+    const mode=el.dataset.tmode||"ai";
+    const list=THINK_STAGES[mode]||THINK_STAGES.ai;
+    const st=list[thinkStep%list.length];
+    const tEl=el.querySelector(".dp-think-title");
+    const sEl=el.querySelector(".dp-think-sub");
+    if(sEl){
+      sEl.classList.add("swap");
+      setTimeout(()=>{
+        if(tEl)tEl.textContent=st.title;
+        if(sEl){sEl.textContent=st.sub;sEl.classList.remove("swap");}
+      },240);
+    }
+  },2400);
+}
+
+const aiMsg=(m,i)=>m.pend&&busy?thinkingUI("ai"):`<div class="aib${m.err?" wn":""}"><div ${m.pend?'id="pa"':""}>${m.t?md(m.t):"Interrupted. Ask again."}</div>${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}${m.pend||m.err?"":`<div class="ar">${[["mc","Copy",'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'],["ms","Save to Notes",P.s],["mw","Download as Word file",'<path d="M12 4v11M8 11l4 4 4-4M5 19h14"/>']].map(([a,l,p])=>`<button data-a="${a}" data-i="${i}" aria-label="${l}" title="${l}">${IC(p)}</button>`).join("")}</div>`}</div>`;
 function shs(){$("#md").innerHTML=`<div class="sh"><i class="gr"></i><div class="tiles">${[["pc","Camera",'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],["pp","Photo",'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>'],["pd","Document",'<path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L14 7"/>']].map(([k,l,p])=>`<button class="tile" data-a="${k}">${IC(p)}${l}</button>`).join("")}</div></div>`;$("#md").classList.add("on")}
 
 function blobToBase64(file){
@@ -428,7 +498,7 @@ ${a.text}`).join("
 }
 
 function vA(){if(!prem())return`<div class="card"><b>AI Assistant is a premium feature</b><p class="mu">Ask questions, attach images and documents, and get documents written for you. Start a 7-day free trial to unlock it.</p><button class="btn pri" data-a="pl" data-k="pro">Start 7-day free trial</button></div>`;
-const it=S.ai.map((m,i)=>m.r=="u"?`<div class="u">${esc(m.t)}${m.att&&m.att.length?`<div style="font-size:12px;opacity:.75">${m.att.map(esc).join(", ")}</div>`:""}</div>`:m.pend&&!aiBusy?"":`<div class="aib${m.err?" wn":""}"><div ${m.pend?'id="pa"':""}>${m.t?md(m.t):"Thinking…"}</div>${m.pend||m.err?"":`<div class="row"><button class="btn" data-a="ic" data-i="${i}">Copy</button><button class="btn" data-a="isn" data-i="${i}">Save to Notes</button><button class="btn" data-a="idm" data-i="${i}">Download .md</button><button class="btn" data-a="idd" data-i="${i}">Download .doc</button></div>`}</div>`).join("");
+const it=S.ai.map((m,i)=>m.r=="u"?`<div class="u">${esc(m.t)}${m.att&&m.att.length?`<div style="font-size:12px;opacity:.75">${m.att.map(esc).join(", ")}</div>`:""}</div>`:m.pend?(aiBusy?thinkingUI("ai"):""):`<div class="aib${m.err?" wn":""}"><div ${m.pend?'id="pa"':""}>${m.t?md(m.t):""}</div>${m.pend||m.err?"":`<div class="row"><button class="btn" data-a="ic" data-i="${i}">Copy</button><button class="btn" data-a="isn" data-i="${i}">Save to Notes</button><button class="btn" data-a="idm" data-i="${i}">Download .md</button><button class="btn" data-a="idd" data-i="${i}">Download .doc</button></div>`}</div>`).join("");
 return(S.ai.length?it:`<div style="padding:14px 2px"><h2 style="margin:0 0 6px">Ask me anything</h2><p class="mu">Attach a photo or a text document with the clip button. I can answer questions, write documents and help with outreach.</p><div class="row">${["Write a proposal for my service","Summarize my attached document","Draft a follow-up email","Translate my message into Urdu"].map(e=>`<button class="btn" data-a="ex" data-t="${e}">${e}</button>`).join("")}</div></div>`)+(att.length?`<div><div class="row">${att.map((a,i)=>`<span class="b">${esc(a.name)} <button class="lnk" data-a="ar" data-i="${i}" aria-label="Remove">✕</button></span>`).join("")}</div></div>`:"")+(S.ai.length?`<button class="lnk" data-a="clr">Clear conversation</button>`:"")}
 const nl=()=>{const L=S.notes.filter(n=>(n.title+n.body).toLowerCase().includes(nq.toLowerCase()));return L.length?L.map(n=>`<div class="card"><div class="row"><span class="b ${n.kind=="Note"?"lv":"lm"}">${n.kind}</span><span class="mu">${new Date(n.ts).toLocaleDateString()}</span></div><p><b>${esc(n.title)}</b></p><p class="mu" style="white-space:pre-wrap">${esc(n.body.slice(0,140))}${n.body.length>140?"…":""}</p><div class="row"><button class="btn" data-a="ne" data-id="${n.id}">Open</button><button class="btn" data-a="nk" data-id="${n.id}">Ask AI</button><button class="btn" data-a="nd" data-id="${n.id}">Download</button><button class="btn" data-a="nx" data-id="${n.id}">${arm==n.id?"Tap again to delete":"Delete"}</button></div></div>`).join(""):`<p class="mu">${S.notes.length?"Nothing matches your search.":"No notes yet. Write one, upload a document, or save an AI reply from the Assistant."}</p>`};
 const vN=()=>`<div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="nn">New note</button><button class="btn" data-a="nu">Upload document</button></div><label><input data-a="nq" placeholder="Search notes and documents" value="${esc(nq)}"></label><div id="nl">${nl()}</div><p class="mu">Uploads accept text files: .txt, .md, .csv, .json and .html.</p>`;
@@ -440,7 +510,7 @@ function sbr(){const pl=PL[S.sub.plan],inf=S.sub.plan=="unlimited",pct=inf?100:M
 $("#sb").innerHTML=`<div class="row" style="flex-wrap:nowrap;margin-bottom:16px"><span class="av">${esc((n||"D")[0].toUpperCase())}</span><div><b>${esc(n||"Dealping")}</b><div class="mu">${esc(S.p.email||"Signed in")}</div></div></div><button class="btn pri" data-a="nw" style="width:100%;margin-bottom:12px">New chat</button><div class="card sbc"><b>${pl.n} plan</b><p class="mu">${inf?"Unlimited searches":S.sub.left+" of "+pl.s+" searches left"}</p><div class="bar"><i style="width:${pct}%"></i></div></div><button class="sbi" data-a="go" data-k="p">${IC(P.p)}Plans and billing</button><button class="sbi" data-a="go" data-k="g">${IC(P.g)}Settings</button><button class="sbi" data-a="go" data-k="u">${IC(P.u)}Help &amp; support</button>`}
 function vChat(){const c=cur();if(!c||!c.msgs.length)return`<div style="padding:18px 2px"><h2 style="margin:0 0 6px;letter-spacing:-.02em">Who are you looking for?</h2><p class="mu">Describe your ideal customers in plain words. Dealping looks for public requests from people who already want what you offer.</p><div class="row">${EX.map(e=>`<button class="btn" data-a="ex" data-t="${esc(e)}">${esc(e)}</button>`).join("")}</div></div>`;
 const last=c.msgs[c.msgs.length-1];
-return c.msgs.map((m,i)=>m.r==="u"?`<div class="u">${esc(m.t)}${m.att&&m.att.length?`<div style="font-size:12px;opacity:.75">${m.att.map(esc).join(", ")}</div>`:""}</div>`:m.ai?aiMsg(m,i):m.pend?`<p class="mu">Searching live sources…</p>`:`<div><p class="${m.err?"wn":""}">${esc(m.t)}</p>${m.fl&&m.fl.length?`<div class="row" style="margin-bottom:8px">${m.fl.map(x=>`<span class="b">${esc(x)}</span>`).join("")}</div>`:""}${(m.leads||[]).map(card).join("")}${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}</div>`).join("")+(c.pool.length&&!last.pend?`<div class="row">${["Show only fresh leads","Show highly relevant leads","Make the outreach messages shorter","Find more customers like these"].map(e=>`<button class="btn" data-a="ex" data-t="${e}">${e}</button>`).join("")}</div>`:"")}
+return c.msgs.map((m,i)=>m.r==="u"?`<div class="u">${esc(m.t)}${m.att&&m.att.length?`<div style="font-size:12px;opacity:.75">${m.att.map(esc).join(", ")}</div>`:""}</div>`:m.ai?aiMsg(m,i):m.pend?thinkingUI("leads"):`<div><p class="${m.err?"wn":""}">${esc(m.t)}</p>${m.fl&&m.fl.length?`<div class="row" style="margin-bottom:8px">${m.fl.map(x=>`<span class="b">${esc(x)}</span>`).join("")}</div>`:""}${(m.leads||[]).map(card).join("")}${m.plan?`<button class="btn pri" data-a="go" data-k="p">See plans</button>`:""}</div>`).join("")+(c.pool.length&&!last.pend?`<div class="row">${["Show only fresh leads","Show highly relevant leads","Make the outreach messages shorter","Find more customers like these"].map(e=>`<button class="btn" data-a="ex" data-t="${e}">${e}</button>`).join("")}</div>`:"")}
 const sl=()=>{const L=S.saved.filter(l=>(l.req+l.svc+l.platform+l.status).toLowerCase().includes(sq.toLowerCase()));return L.length?L.map(l=>`<div class="card"><div class="row"><select data-a="st" data-id="${l.id}" style="width:auto">${ST.map(s=>`<option${s==l.status?" selected":""}>${s}</option>`).join("")}</select><span class="mu">Saved ${new Date(l.savedAt).toLocaleDateString()}</span></div><p>${esc(l.req)}</p><p class="mu">${esc(l.platform)}, ${ago(l.ageMin)}, ${esc(l.loc)}</p><div class="row"><button class="btn" data-a="det" data-id="${l.id}">View details</button><button class="btn" data-a="cp" data-id="${l.id}">Copy message</button><button class="btn" data-a="rm" data-id="${l.id}">Remove</button></div></div>`).join(""):`<p class="mu">${S.saved.length?"No saved leads match your search.":"Nothing saved yet. Tap “Save lead” on any result in Discover."}</p>`};
 const vS=()=>`<label><input id="sq" data-a="sq" placeholder="Search saved leads" value="${esc(sq)}"></label><div id="sl">${sl()}</div>`;
 const hl=()=>{const L=S.convs.filter(c=>(c.title+" "+c.msgs.map(m=>m.t).join(" ")).toLowerCase().includes(hq.toLowerCase()));return L.length?L.map(c=>{const a=[...c.msgs].reverse().find(m=>m.r==="a"&&m.t);return`<div class="card"><b>${esc(c.title)}</b><p class="mu">${new Date(c.ts).toLocaleDateString()}</p><p class="mu">${esc(a?a.t:"No results yet.")}</p><div class="row"><button class="btn" data-a="op" data-id="${c.id}">Open</button><button class="btn" data-a="rp" data-id="${c.id}">Repeat search</button><button class="btn" data-a="dc" data-id="${c.id}">${arm===c.id?"Tap again to delete":"Delete"}</button></div></div>`}).join(""):`<p class="mu">${S.convs.length?"No conversations match your search.":"No conversations yet. Start one in Discover."}</p>`};
@@ -464,6 +534,7 @@ function rd(){
   $("#hd").innerHTML=`<button class="mb" data-a="mn" aria-label="Open menu">${IC(P.m)}</button><h1>${v=="d"?"":T[v]}</h1><button class="av" data-a="mn" aria-label="Open profile" style="margin:0 0 0 auto;border:0;color:var(--tx);font:inherit;font-weight:700">${esc((S.p.name||"D")[0].toUpperCase())}</button>`;
   $("#mn").innerHTML=({d:vD,s:vS,h:vH,g:vG,p:vP,a:vA,n:vN,u:vU})[v]();$("#cp").style.display=v=="d"?"block":"none";
   $("#nv").innerHTML=[["d","","Home"],["s","","Saved"],["n","","Notes"],["h","","History"]].map(([k,i,l])=>`<button data-a="go" data-k="${k}" class="${v==k?"on":""}"><i>${IC(P[k])}</i>${k=="d"?"Home":l}</button>`).join("");if(v=="d"||v=="a")$("#mn").scrollTop=1e9;
+  syncThinkLoop();
 }
 function mdl(id){const l=find(id);if(!l)return;const sd=S.saved.find(x=>x.id==id);
 $("#md").innerHTML=`<div class="sh"><i class="gr"></i><b>Lead details</b><p>${esc(l.req)}</p><p class="mu">${esc(l.platform)}, ${ago(l.ageMin)}, ${esc(l.loc)}, ${l.rel}% match</p><p><b>Why it matches:</b> ${esc(l.why)}</p><p class="mu">Source: ${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Open original post</a>`:"Direct link unavailable."}</p>${sd?`<label class="mu">Status<select data-a="st" data-id="${id}">${ST.map(s=>`<option${s==sd.status?" selected":""}>${s}</option>`).join("")}</select></label><p class="mu">Saved ${new Date(sd.savedAt).toLocaleDateString()}</p>`:""}<label class="mu">Outreach message (editable)<textarea id="pt" rows="7" data-a="pe" data-id="${id}">${esc(pitch(l))}</textarea></label><div class="row" style="margin-bottom:8px"><select id="tn" style="width:auto">${["Professional","Friendly","Direct"].map(x=>`<option${x==S.p.tone?" selected":""}>${x}</option>`).join("")}</select><select id="ln" style="width:auto">${["Short","Medium","Detailed"].map(x=>`<option${x==S.p.len?" selected":""}>${x}</option>`).join("")}</select></div><div class="row"><button class="btn pri" data-a="cp2">Copy message</button><button class="btn" data-a="rg" data-id="${id}">Regenerate</button><button class="btn" data-a="sv" data-id="${id}">${sd?"Saved ✓":"Save lead"}</button></div></div>`;$("#md").classList.add("on")}
