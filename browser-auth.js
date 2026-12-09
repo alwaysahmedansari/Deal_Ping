@@ -1,6 +1,6 @@
 /* Supabase Auth: the browser receives only a publishable key. */
 const dpPublicConfig=window.DEALPING_PUBLIC_CONFIG;
-const DP=dpPublicConfig&&window.supabase?.createClient(dpPublicConfig.url,dpPublicConfig.key);
+const DP=dpPublicConfig&&window.supabase?.createClient(dpPublicConfig.url,dpPublicConfig.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let dpUser=null, dpGeneration=0, dpRecovery=false, dpBusy=false, dpSaveTimer, dpProfileTimer, dpLastProfile='', dpBaseline=null, dpWrites=Promise.resolve(), dpInitStarted=false, dpSessionPromise=Promise.resolve(), dpSaveRevision=0, dpDirty=false, dpLocalBlocked=false;
 function dpFresh(){return JSON.parse(JSON.stringify(D));}
 async function dpAccount(){
@@ -117,9 +117,47 @@ async function dpEmail(){
 async function dpGoogle(){if(!DP)return toast('Authentication service unavailable');if(!authForm.agree)return toast('Please agree to the Terms & Conditions');const {error}=await DP.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)toast(error.message);}
 async function dpSignout(){if(busy||aiBusy||dpBusy)return toast('Finish the current request before signing out.');if(!DP)return;await dpQueueSave();if(dpDirty&&!confirm('Some cloud changes were not saved. Cancel to retry or export a recovery copy. Sign out anyway?'))return;const {error}=await DP.auth.signOut();if(error)return toast(error.message);location.reload();}
 async function dpResetPassword(password){if(!DP||!dpRecovery)return;if(password.length<8)return toast('Password must be at least 8 characters');const {error}=await DP.auth.updateUser({password});if(error)return toast(error.message);dpRecovery=false;await dpSignout();}
+// The SDK owns token storage and rotation. Never copy refresh tokens into app caches.
+let dpAuthEpoch=0,dpRestoreAttempt=0,dpInitialHandled=false;
+function dpValidSession(session){return Boolean(session?.user?.id&&session.access_token);}
+function dpStorageAvailable(){
+  const key='dealping.storage-check';
+  try{localStorage.setItem(key,'1');const ok=localStorage.getItem(key)==='1';localStorage.removeItem(key);return ok;}catch(_){return false;}
+}
+function dpRestoreError(message){
+  if(S.auth.loggedIn){toast(message);return;}
+  S.auth.loading=false;S.auth.accountError=message;rd();
+}
+async function dpRestore(){
+  if(!DP){location.reload();return;}
+  const attempt=++dpRestoreAttempt,epoch=dpAuthEpoch;
+  const current=()=>attempt===dpRestoreAttempt&&epoch===dpAuthEpoch;
+  if(!S.auth.loggedIn){S.auth.accountError=null;S.auth.loading=true;rd();}
+  try{
+    const {data,error}=await DP.auth.getSession();
+    if(!current())return;
+    if(error)throw error;
+    const session=data?.session;
+    if(dpValidSession(session)){
+      dpInitialHandled=true;
+      return await dpSession('INITIAL_SESSION',session);
+    }
+    if(!dpStorageAvailable())return dpRestoreError('Browser storage is unavailable. Open Dealping in a regular browser and allow site data.');
+    return await dpSession('INITIAL_SESSION',null);
+  }catch(_){if(current())dpRestoreError('Could not restore your session. Check your connection and retry.');}
+}
 function dpStart(){
-  if(!DP){rd();toast('Authentication service failed to load.');return;}
-  if(dpInitStarted)return;dpInitStarted=true;let observed=false;
-  DP.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION')return;observed=true;setTimeout(()=>dpSession(event,session).catch(e=>toast(e.message)),0);});
-  DP.auth.getSession().then(({data,error})=>{if(observed)return;if(error)throw error;return dpSession('INITIAL_SESSION',data?.session||null);}).catch(e=>{if(!observed)toast(e.message||'Could not restore session.');});
+  if(!DP){dpRestoreError('Authentication service failed to load. Retry to reload the page.');return;}
+  if(dpInitStarted)return;dpInitStarted=true;
+  DP.auth.onAuthStateChange((event,session)=>{
+    // INITIAL_SESSION is also a valid SDK result, not just a duplicate notification.
+    if(event==='INITIAL_SESSION'){
+      if(dpInitialHandled||dpAuthEpoch!==0||!dpValidSession(session))return;
+      dpInitialHandled=true;
+    }else if(!dpValidSession(session)&&event!=='SIGNED_OUT')return;
+    ++dpAuthEpoch;
+    // Avoid calling Supabase APIs while its auth callback holds the SDK lock.
+    setTimeout(()=>dpSession(event,session).catch(()=>dpRestoreError('Could not load your session. Retry.')),0);
+  });
+  dpRestore();
 }

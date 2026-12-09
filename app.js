@@ -478,7 +478,7 @@ const cls=()=>$("#md").classList.remove("on");
 
 document.addEventListener("click",async e=>{if(e.target.id=="md")return cls();const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
 if(a=="auth_mode"){authView=b.dataset.m;if(b.dataset.m==="login"&&S.auth)S.auth.accountError=null;rd()}
-if(a=="retry_account"){S.auth.accountError=null;S.auth.loading=true;rd();DP.auth.getSession().then(({data,error})=>{if(error)throw error;if(data?.session)return dpSession("SIGNED_IN",data.session);else{S.auth.loading=false;S.auth.accountError="Session expired. Please sign in again.";rd();}}).catch(()=>{S.auth.loading=false;S.auth.accountError="Could not restore session. Please sign in again.";rd();});}
+if(a=="retry_account"){await dpRestore()}
 else if(a=="toggle_pwd"){showPwd=!showPwd;rd();const p=$('[data-af="pass"]');if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length)}}
 else if(a=="terms_modal")showTermsModal();
 else if(a=="accept_terms"){authForm.agree=true;cls();rd()}
@@ -565,5 +565,4 @@ document.addEventListener("submit",e=>{
   dpEmail();
 });
 $("#cp").addEventListener("submit",e=>{e.preventDefault();if(busy)return;const i=$("#qi");send(i.value)});
-rd();
 dpStart();
