@@ -1,6 +1,6 @@
 /* Supabase Auth: the browser receives only a publishable key. */
 const DP = window.supabase?.createClient('https://oqqzgfpwpchncrmbdjry.supabase.co','sb_publishable_IkFzw2dHt6CJAv-mSJEgGA_-hFOw_66');
-let dpUser=null, dpGeneration=0, dpRecovery=false, dpBusy=false, dpSaveTimer, dpProfileTimer, dpLastProfile='', dpBaseline=null, dpWrites=Promise.resolve();
+let dpUser=null, dpGeneration=0, dpRecovery=false, dpBusy=false, dpSaveTimer, dpProfileTimer, dpLastProfile='', dpBaseline=null, dpWrites=Promise.resolve(), dpInitStarted=false;
 function dpFresh(){return JSON.parse(JSON.stringify(D));}
 async function dpAccount(){
   const id=dpUser, state=S;
@@ -87,4 +87,4 @@ async function dpEmail(){
 async function dpGoogle(){if(!DP)return toast('Authentication service unavailable');if(!authForm.agree)return toast('Please agree to the Terms & Conditions');const {error}=await DP.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});if(error)toast(error.message);}
 async function dpSignout(){if(busy||aiBusy||dpBusy)return toast('Finish the current request before signing out.');if(!DP)return;const {error}=await DP.auth.signOut();if(error)return toast(error.message);location.reload();}
 async function dpResetPassword(password){if(!DP||!dpRecovery)return;if(password.length<8)return toast('Password must be at least 8 characters');const {error}=await DP.auth.updateUser({password});if(error)return toast(error.message);dpRecovery=false;await dpSignout();}
-function dpStart(){if(!DP){rd();toast('Authentication service failed to load.');return;}DP.auth.onAuthStateChange((event,session)=>{setTimeout(()=>dpSession(event,session),0);});DP.auth.getSession().then(({data})=>{if(data?.session)dpSession('INITIAL_SESSION',data.session);}).catch(()=>{});}
+function dpStart(){if(!DP){rd();toast('Authentication service failed to load.');return;}if(dpInitStarted)return;dpInitStarted=true;DP.auth.onAuthStateChange((event,session)=>{if(event==='INITIAL_SESSION')return;setTimeout(()=>dpSession(event,session),0);});DP.auth.getSession().then(({data})=>{if(data?.session)dpSession('INITIAL_SESSION',data.session);}).catch(()=>{});}

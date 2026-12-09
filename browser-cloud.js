@@ -69,21 +69,25 @@ async function dpSaveConversations(id,state,baseline,active){
   for(const key of new Set([...current.keys(),...known.keys()])){
     if(!active())return;
     const next=current.get(key),old=known.get(key),local=JSON.stringify(next);
-    if(old?.local===local)continue;
-    let q=DP.from('conversations');
-    if(old){
-      q=(next?q.update(next):q.delete()).eq('user_id',id).eq('id',key).eq('updated_at',old.row.updated_at);
-    }else if(next) q=q.insert({...next,user_id:id});
-    if(!next&&!old)continue;
-    const result=await q.select().maybeSingle();
-    if(!active())return;
-    if(result.error||(!next&&result.data))throw Error('Cloud save could not be confirmed. Your changes remain on this device.');
-    if(next)known.set(key,{row:result.data,local});else known.delete(key);
-    // Save messages for this conversation
+    const conversationChanged=!old||old.local!==local;
+    if(conversationChanged){
+      let q=DP.from('conversations');
+      if(old){
+        q=(next?q.update(next):q.delete()).eq('user_id',id).eq('id',key).eq('updated_at',old.row.updated_at);
+      }else if(next) q=q.insert({...next,user_id:id});
+      if(!next&&!old)continue;
+      const result=await q.select().maybeSingle();
+      if(!active())return;
+      if(result.error||(!next&&result.data))throw Error('Cloud save could not be confirmed. Your changes remain on this device.');
+      if(next)known.set(key,{row:result.data,local, messages: old?.messages||new Map()});else known.delete(key);
+    } else if(!known.has(key)&&next){
+      known.set(key,{row:old.row,local, messages: old?.messages||new Map()});
+    }
+    // Always sync messages independently of conversation metadata changes
     if(next&&state.convs.find(c=>c.id===key)){
       const conversation=state.convs.find(c=>c.id===key);
-      const messageKnown=old?.messages||new Map();
-      const messageCurrent=new Map((conversation.msgs||[]).map(m=>[m.id,{id:m.id,conversation_id:key,role:m.r==='u'?'user':'assistant',content:m.t||'',metadata:m.meta||{}}]));
+      const messageKnown=known.get(key)?.messages||new Map();
+      const messageCurrent=new Map((conversation.msgs||[]).map(m=>[m.id,{id:m.id,conversation_id:key,role:m.r==='u'?'user':'assistant',content:m.t||'',metadata:{...m.meta,att:m.att||[],err:m.err?1:0,pend:m.pend?1:0,ai:m.ai?1:0,leads:m.leads||[],fl:m.fl||[]}}]));
       for(const mKey of new Set([...messageCurrent.keys(),...messageKnown.keys()])){
         if(!active())return;
         const mNext=messageCurrent.get(mKey),mOld=messageKnown.get(mKey),mLocal=JSON.stringify(mNext);

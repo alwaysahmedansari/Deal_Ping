@@ -73,13 +73,13 @@ if(p.len==="Detailed")t+=" I can share pricing, timelines and examples of past w
 t+={Professional:" Would you be open to a short call this week?",Friendly:" Happy to chat if that helps!",Direct:" Want a quote?"}[p.tone];
 return t+(p.len==="Short"?" ":"\n\n")+sg}
 
-const ans=(c,t,leads,x)=>c.msgs.push({r:"a",t,leads:leads||[],...x});
+const ans=(c,t,leads,x)=>c.msgs.push({id:crypto.randomUUID(),r:"a",t,leads:leads||[],...x});
 function show(c,pre){const f=c.f,L=c.pool.filter(l=>(!f.loc||l.loc.toLowerCase().includes(f.loc.toLowerCase()))&&(f.time==="any"||l.ageMin<=(f.time==="fresh"?120:2880))&&l.rel>=f.rel&&(f.src==="Any"||l.platform===f.src)),nf=L.filter(l=>l.ageMin<=120).length;
 const fl=[f.loc,f.time!=="any"&&f.time,f.rel>0&&f.rel+"%+",f.src!=="Any"&&f.src].filter(Boolean);
 ans(c,L.length?`${pre?pre+" ":""}Found ${L.length} ${L.length==1?"opportunity":"opportunities"} for “${c.q.svc}”${c.q.loc?" in "+c.q.loc:""}. ${nf} posted in the last 2 hours.`:"No leads match these filters. Say “show all” to clear them.",L,{fl})}
 
 async function run(c,page){
-  busy=true;c.msgs.push({r:"a",pend:1});rd();
+  busy=true;c.msgs.push({id:crypto.randomUUID(),r:"a",pend:1});rd();
   try{
     const L=await provider.search({svc:c.q.svc,loc:c.q.loc,n:PL[S.sub.plan].l,page,filters:c.f});
 
@@ -97,7 +97,7 @@ async function run(c,page){
 
 async function send(text){text=(text||"").trim();if((!text&&!att.length)||busy)return;let c=cur();
 if(!c){c={id:crypto.randomUUID(),title:text.slice(0,48),ts:Date.now(),msgs:[],pool:[],page:0,q:null,f:{}};S.convs.unshift(c);S.cur=c.id}
-const T=text.toLowerCase(),has=c.pool.length>0;let m;c.msgs.push({r:"u",t:text,att:att.map(a=>a.name)});v="d";rd();if(att.length||!isLead(T,has)){await ask(c,text);sv();rd();return}
+const T=text.toLowerCase(),has=c.pool.length>0;let m;c.msgs.push({id:crypto.randomUUID(),r:"u",t:text,att:att.map(a=>a.name)});v="d";rd();if(att.length||!isLead(T,has)){await ask(c,text);sv();rd();return}
 if(has&&/\b(shorter|brief)\b/.test(T)){S.p.len="Short";ans(c,"Done. Outreach messages are now short. Open “Suggested message” on any lead to see it.")}
 else if(has&&/\b(longer|detailed)\b/.test(T)){S.p.len="Detailed";ans(c,"Done. Outreach messages are now detailed.")}
 else if(has&&(m=T.match(/\b(professional|friendly|direct)\b/))){S.p.tone=m[1][0].toUpperCase()+m[1].slice(1);ans(c,"Done. Outreach tone is now "+m[1]+".")}
@@ -119,11 +119,11 @@ const P={cb:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 
 
 /* Login / Registration / Forgot Password Screen */
 function vAuth(){
+  const emblem=`<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6l15 8.5v17L24 40 9 31.5v-17z"/><path d="M24 23l15-8.5M24 23v17M24 23L9 14.5"/><circle cx="24" cy="14.5" r="2.2" fill="currentColor"/></svg>`;
   if(S.auth?.loading)return `<div class="au-box"><div class="au-ic" aria-hidden="true">${emblem}</div><h1 class="au-h">Loading your account…</h1><p class="mu">Please wait while we finish signing you in.</p></div>`;
   if(S.auth?.accountError&&!S.auth?.loggedIn)return `<div class="au-box"><div class="au-ic" aria-hidden="true">${emblem}</div><h1 class="au-h">Account loading failed</h1><p class="mu">${esc(S.auth.accountError)}</p><button type="button" class="au-sub" data-a="retry_account">Retry</button><button type="button" class="au-lnk" data-a="auth_mode" data-m="login" style="margin-top:12px">Back to log in</button></div>`;
   if(authView==="recovery")return `<div class="au-box"><h1 class="au-h">Choose a new password</h1><form class="au-fm" id="au-form"><input class="au-in" data-af="pass" type="password" aria-label="New password" autocomplete="new-password" minlength="8" required><button class="au-sub">Update password</button></form></div>`;
   const googleIcon=`<svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24z"/><path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.83l4.01 3.14c.98-2.95 3.73-5.22 6.98-5.22z"/></svg>`;
-  const emblem=`<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6l15 8.5v17L24 40 9 31.5v-17z"/><path d="M24 23l15-8.5M24 23v17M24 23L9 14.5"/><circle cx="24" cy="14.5" r="2.2" fill="currentColor"/></svg>`;
   const eyeOpen=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
   const eyeOff=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 
@@ -353,10 +353,10 @@ async function callGemini({prompt,history,docs,imgFiles}){
 async function ask(c,text){
   if(!prem()){
     att=[];
-    c.msgs.push({r:"a",ai:1,err:1,plan:1,t:"General AI chat and photo or document questions are available on paid plans. Billing is not available yet."});
+    c.msgs.push({id:crypto.randomUUID(),r:"a",ai:1,err:1,plan:1,t:"General AI chat and photo or document questions are available on paid plans. Billing is not available yet."});
     return;
   }
-  const bot={r:"a",t:"",pend:1,ai:1};
+  const bot={id:crypto.randomUUID(),r:"a",t:"",pend:1,ai:1};
   const docs=att.filter(a=>a.kind=="doc").map(a=>`--- Attached document: ${a.name} ---\n${a.text}`).join("\n\n");
   const imgs=att.filter(a=>a.kind=="img").map(a=>a.blob);
   att=[];
@@ -508,7 +508,7 @@ const cls=()=>$("#md").classList.remove("on");
 
 document.addEventListener("click",async e=>{if(e.target.id=="md")return cls();const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,id=b.dataset.id;
 if(a=="auth_mode"){authView=b.dataset.m;rd()}
-if(a=="retry_account"){S.auth.accountError=null;S.auth.loading=true;rd();dpSession("SIGNED_IN",{user:{id:dpUser}}).catch(()=>{});}
+if(a=="retry_account"){S.auth.accountError=null;S.auth.loading=true;rd();DP.auth.getSession().then(({data})=>{if(data?.session)dpSession("SIGNED_IN",data.session);else{S.auth.loading=false;S.auth.accountError="Session expired. Please sign in again.";rd();}}).catch(()=>{S.auth.loading=false;S.auth.accountError="Could not restore session. Please sign in again.";rd();});}
 else if(a=="toggle_pwd"){showPwd=!showPwd;rd();const p=$('[data-af="pass"]');if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length)}}
 else if(a=="terms_modal")showTermsModal();
 else if(a=="accept_terms"){authForm.agree=true;cls();rd()}
