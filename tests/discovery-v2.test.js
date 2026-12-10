@@ -1,13 +1,12 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const ctx=vm.createContext({require:(p)=>p==='../lib/supabase-server'?{}:require(p),module:{exports:{}},URL,URLSearchParams,Date,Buffer,process,console});
-vm.runInContext(fs.readFileSync(require.resolve('../api/leads'),'utf8')+'\nthis.normalize=normalizeLeads; this.queries=buildSearchQueries;',ctx);
+const ctx={normalize:require('../lib/source-verifier').normalizeLeads};
 const candidate=(over={})=>({title:'Looking for a ghostwriter',snippet:'I need to hire a ghostwriter for my book.',url:'https://www.reddit.com/r/writing/comments/abc123/request/',publishedAt:new Date(Date.now()-86400000).toISOString(),...over});
 const norm=(rows,service='ghostwriter',location='')=>ctx.normalize(rows,service,location,{discoveryProvider:'TinyFish'});
 test('rejects stale and undated results instead of scoring them high',()=>{assert.equal(norm([candidate({publishedAt:'2018-01-01'})]).length,0);assert.equal(norm([candidate({publishedAt:null})]).length,0)});
 test('rejects quoted buyer question plus provider reply',()=>{assert.equal(norm([candidate({title:'How much does a ghostwriter cost?',snippet:'I personally charge $60,000. I can write your book.',url:'https://quora.com/How-much-does-a-ghostwriter-cost'})]).length,0)});
 test('rejects unrelated service and unsubstantiated city',()=>{assert.equal(norm([candidate({snippet:'I need to hire a plumber.'})]).length,0);assert.equal(norm([candidate()], 'ghostwriter','Lahore').length,0)});
 test('accepts recent direct buyer evidence and supported city',()=>{assert.equal(norm([candidate({snippet:'I need to hire a ghostwriter for my book in Lahore.'})],'ghostwriter','Lahore').length,1)});
-test('query includes a date boundary',()=>assert.match(ctx.queries('ghostwriter','','')[0],/after:\d{4}-\d{2}-\d{2}/));
+test('query uses a short service and location instead of an instruction paragraph',()=>assert.match(require('../lib/providers/tinyfish').queries({service:'ghostwriter',location:'Lahore',source:'Any'})[0],/^ghostwriter Lahore /));
 test('generated Gemini date and summary alone are not original-post evidence',()=>{assert.equal(ctx.normalize([candidate()],'ghostwriter','',{discoveryProvider:'Gemini',groundedUrlIdentities:new Set(['reddit.com/r/writing/comments/abc123/request'])}).length,0)});
 test('supports dated TinyFish search response and rejects contradictory stale excerpt',()=>{const date=new Date(Date.now()-86400000).toISOString().slice(0,10);assert.equal(norm([candidate({publishedAt:null,date})]).length,1);assert.equal(norm([candidate({snippet:'8 years ago. I need to hire a ghostwriter for my book.'})]).length,0)});

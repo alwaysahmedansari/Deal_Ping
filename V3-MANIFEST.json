@@ -1,0 +1,56 @@
+{
+  "base_commit": "262ef42700e4cf063f21cba3f6304a46ed06c3e7",
+  "modified": {
+    "POLICY-DRAFT.md": "b29667689861ba0ba47e0becfc35acbfd1619c47",
+    "api/gemini.js": "b28f6b639762720915d62909c8c5485ddebce6f1",
+    "api/leads.js": "1902e546816d545891adc5a32fa81a4bd862a5b2",
+    "app.js": "83e4ebd005fafa64ee7102a9973468c78073797f",
+    "browser-cloud.js": "c8e5950f9e9239cb292feec97a29a0af3a86b35a",
+    "lib/supabase-server.js": "0e733c0eade4a8dcdf39ed1d2eb483e1453f646f",
+    "style.css": "82c81162c7243697a24cb7be6f9bf790f1447122",
+    "tests/browser-dom.py": "1de1de4c943648ec967e5f2949f288ec987c6c72",
+    "tests/discovery-v2.test.js": "814295097b3760526521520e81c4682b4ffa6439",
+    "tests/endpoints.test.js": "bdcba999c82958b83c6f649a2e8158db36cabe43"
+  },
+  "new": [
+    "api/admin/diagnostics.js",
+    "lib/diagnostics.js",
+    "lib/orchestrator.js",
+    "lib/providers/gemini.js",
+    "lib/providers/tinyfish.js",
+    "lib/query-parser.js",
+    "lib/source-verifier.js",
+    "supabase/migrations/20261209170000_search_diagnostics.sql",
+    "tests/orchestration.test.js"
+  ],
+  "sha256": {
+    "POLICY-DRAFT.md": "81e11ccb1a7ed127f5851e6c965772bb5ecab91d448e13d7e8b59cf80e3f03b5",
+    "api/admin/diagnostics.js": "eab9b9fd7542ee02ea4e07361f5f1bea101d4b77054f273d00a969a2ffd40f19",
+    "api/gemini.js": "a553062f214f8f48acdc7a250973c356c686d86d0914e78a5b43aea887ca715d",
+    "api/leads.js": "da6fa677ee8f959514a70edcc86e67407eac52cf2750528cbe88a7e1b13448ff",
+    "app.js": "12104f5a6b9015d1410efbe033dd6f151788343eb3fabf131522cec0f9c296ae",
+    "browser-cloud.js": "4664036747f1dd866bcc3157b6af828ec272f28623f5df098199ab2a818d7e46",
+    "lib/diagnostics.js": "e82dfe8432e1f622498b64737cf3b6b9900fc0ee05bd0bb27de665be167c19a3",
+    "lib/orchestrator.js": "535d53df61a241e2da97dbdb029e2cd7413c774c3b41d2c509f875252094b9e1",
+    "lib/providers/gemini.js": "8bd41634dd374fdc65b8edc6d6b7305efc5ba636d241f5ee78738c3836d4d25c",
+    "lib/providers/tinyfish.js": "1db1dc1f49ba85bf305f0d390b0710d8042f36bca346b6031e4b714437f8cf7b",
+    "lib/query-parser.js": "b72c2dd46481ffd4b2c2dd57e4ee919defcb0ccd4d6fbb751f6a0fbcc4181c4d",
+    "lib/source-verifier.js": "69ce0ec0f22cdefd3334ed3f8d2fb4a9ac06e4bd5c4f56e8c2daec6541eadcf2",
+    "lib/supabase-server.js": "74c9807df3d5354d9cb4d009d8c11a26c58a4f25b63b5cb33a72959748744b4a",
+    "style.css": "2800ce3a5bc324894a03e8ede2b6a7848920489a03d56666c61ca0df1c6ad881",
+    "supabase/migrations/20261209170000_search_diagnostics.sql": "4a95b12d9b8b1d95f6cb9612a204b67852a113f1956c612b8b01f00de7a3fe95",
+    "tests/browser-dom.py": "c16094dc6dbcea932a7b1c7b6e0d7a82cc28285358fdacbe2294ea2766433eed",
+    "tests/discovery-v2.test.js": "ff4eba3a55fd75e953a655674d6fd069cdc93d98d034824cd4eb7dc8208dd962",
+    "tests/endpoints.test.js": "f0470f2850357e4284a46509cf09e3f5da7b821e031894f89e3ab1aecaffd080",
+    "tests/orchestration.test.js": "7c16c1b51720eb18531d21206c1c3198e2c75329e29c13d649c5775227fd3523"
+  },
+  "protected": [
+    "browser-auth.js",
+    "index.html",
+    "package.json",
+    "vercel.json",
+    "scripts/build.js",
+    "api/account.js",
+    "supabase/migrations/20261209130000_credit_wallet.sql"
+  ]
+}

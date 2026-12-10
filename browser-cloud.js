@@ -21,7 +21,7 @@ async function dpLoadCollections(id){
 }
 const dpConversationWrite=c=>({id:c.id,title:(c.title||'New chat').slice(0,500),kind:c.kind==='assistant'?'assistant':'discover'});
 function dpMessageWrite(m,cid){
-  const metadata={};for(const k of ['att','err','ai','leads','fl','plan','searchContext'])if(m[k]!==undefined)metadata[k]=m[k];
+  const metadata={};for(const k of ['att','err','ai','leads','fl','plan','searchContext','searchOutcome'])if(m[k]!==undefined)metadata[k]=m[k];
   return {id:m.id,conversation_id:cid,role:m.r==='u'?'user':'assistant',content:String(m.t||'').slice(0,200000),metadata};
 }
 function dpMessageRead(r){const meta=r.metadata||{};const m={id:r.id,r:r.role==='user'?'u':'a',t:r.content,ts:Date.parse(r.created_at)};
@@ -30,10 +30,11 @@ function dpMessageRead(r){const meta=r.metadata||{};const m={id:r.id,r:r.role===
   for(const k of ['err','ai','plan'])if(meta[k])m[k]=1;
   if(meta.pend&&!m.t){m.err=1;m.t='This response was interrupted.';}
   if(meta.searchContext&&typeof meta.searchContext==='object')m.searchContext=meta.searchContext;
+  if(meta.searchOutcome&&typeof meta.searchOutcome==='object')m.searchOutcome=meta.searchOutcome;
   return m;
 }
 function dpRestoreContext(c){const m=[...c.msgs].reverse().find(x=>x.searchContext);const x=m?.searchContext;if(!x||typeof x.q?.svc!=='string')return;
-  c.q={svc:x.q.svc,loc:String(x.q.loc||'')};c.page=Number.isInteger(x.page)&&x.page>=0?x.page:0;c.f={time:'any',loc:'',rel:0,src:'Any',...x.f};c.pool=Array.isArray(x.pool)?x.pool.filter(validLead):[];
+  c.q={svc:x.q.svc,loc:String(x.q.loc||''),...(typeof x.q.query==='string'?{query:x.q.query.slice(0,4000)}:{})};c.page=Number.isInteger(x.page)&&x.page>=0?x.page:0;c.f={time:'any',loc:'',rel:0,src:'Any',...x.f};c.pool=Array.isArray(x.pool)?x.pool.filter(validLead):[];
 }
 async function dpLoadConversations(id){
   const [conversations,messages]=await Promise.all([dpReadRows('conversations',id),dpReadRows('messages',id)]);

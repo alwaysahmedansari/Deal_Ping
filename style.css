@@ -721,3 +721,11 @@ nav button:active{transform:scale(.96)}
 #cp .ci{flex-shrink:0}
 @media(max-width:360px){#cp .ci{width:32px;height:32px;min-width:32px}#cp .crow-l,#cp .crow-r{gap:2px}}
 .sg .sc{min-height:112px;height:auto;grid-row:auto} .sg .sc.tall{grid-row:auto}
+
+/* V3: prevent long conversation content from forcing a mobile viewport wider. */
+#app,#mn,.u,.aib,.card,.dp-diag{min-width:0}
+#mn .u,#mn .aib,#mn .card,.dp-diag{overflow-wrap:anywhere;word-break:normal;max-width:100%}
+#mn .aib pre,#mn .aib table{max-width:100%;display:block;overflow-x:auto}
+#mn .aib img{max-width:100%;height:auto}
+#dp-admin-slot:empty{display:none}
+.dp-diag p{font-size:13px;line-height:1.5;margin:6px 0}
